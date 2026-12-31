@@ -16,7 +16,8 @@ uploading each short to YouTube by hand took too much effort.
 
 ## Current status
 
-**Built, reviewed and signed in to YouTube. Nothing has been uploaded yet.**
+**Built, reviewed and signed in. One private test video has been uploaded;
+nothing has been posted publicly.**
 
 | Part | Status |
 |---|---|
@@ -25,8 +26,8 @@ uploading each short to YouTube by hand took too much effort.
 | Independent code review | Done. All serious findings fixed |
 | Google Cloud: YouTube Data API v3 | Enabled; the sign-in's channel check worked |
 | Google Cloud: publishing status "In production" | Not confirmed |
-| Sign-in to YouTube | Done 2026-12-30. User has not yet confirmed it is the right one |
-| Private test upload | Not done |
+| Sign-in to YouTube | Done 2026-12-30, confirmed by the user |
+| Private test upload | Uploaded 2026-12-30 and accepted by YouTube as private. User has not yet confirmed how it looks |
 | First real public run | Not done |
 
 All work is on the branch `link-to-shorts`. It has not been merged to `main`,
@@ -36,15 +37,13 @@ and there is no remote repository.
 
 1. **User:** in Google Cloud, confirm that the app's publishing status is "In
    production". Otherwise the sign-in expires after 7 days.
-2. **User:** confirm that the signed-in channel is the right one.
-3. Upload an existing short with `--private`, using
-   `https://example.com/private-test` as its source. The user confirms that it
-   is on the right channel, plays, and shows as a Short.
-4. Run `link-to-shorts` on a link the user supplies. This posts publicly.
-5. Give the same link again and confirm nothing is posted twice.
-6. Fix what that exposes, then decide with the user how to merge.
+2. **User:** confirm that the private test video is on the right channel, plays,
+   and shows as a Short. It can then be deleted in YouTube Studio.
+3. Run `link-to-shorts` on a link the user supplies. This posts publicly.
+4. Give the same link again and confirm nothing is posted twice.
+5. Fix what that exposes, then decide with the user how to merge.
 
-**Do not post anything publicly before step 3 is confirmed.**
+**Do not post anything publicly before step 2 is confirmed.**
 
 ## How it works
 
