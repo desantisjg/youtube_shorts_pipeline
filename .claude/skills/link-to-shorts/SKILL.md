@@ -39,7 +39,9 @@ Only touch run records through `yt-shorts`.
 
 ## Checks
 
-- Every caption word is verified, especially names and game terms.
+- Every caption word is verified, especially names and game terms. Where the
+  source mutes a word, the captioner may guess one, often a swear. Hide it with
+  `edit_timeline` `captionEdits` (`hidden: true`).
 - `shots.py cuts` on the finished file shows `glitches=none`.
 - Face and captions are both visible in every shot.
 - It starts on a sentence's first word and ends on a complete thought.

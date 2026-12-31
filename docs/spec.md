@@ -4,7 +4,7 @@
 what has been decided.** If another document disagrees with it, this one wins.
 Update it in the same change whenever the status or a decision changes.
 
-Last updated: 2026-12-30
+Last updated: 2026-12-31
 
 ## What this is
 
@@ -16,19 +16,20 @@ uploading each short to YouTube by hand took too much effort.
 
 ## Current status
 
-**Built, reviewed and signed in. One private test video has been uploaded;
-nothing has been posted publicly.**
+**Working. The first real public run posted five shorts on 2026-12-31 with no
+manual steps after the link.**
 
 | Part | Status |
 |---|---|
 | `yt-shorts` program | Done. 142 tests pass, none of which contact YouTube |
-| `link-to-shorts` skill | Written, not yet tried on a real link |
+| `link-to-shorts` skill | Used for the first real run; one line added from what it showed |
 | Independent code review | Done. All serious findings fixed |
 | Google Cloud: YouTube Data API v3 | Enabled; the sign-in's channel check worked |
 | Google Cloud: publishing status "In production" | Not confirmed |
 | Sign-in to YouTube | Done 2026-12-30, confirmed by the user |
-| Private test upload | Uploaded 2026-12-30 and accepted by YouTube as private. User has not yet confirmed how it looks |
-| First real public run | Not done |
+| Private test upload | Uploaded 2026-12-30 and accepted by YouTube as private. Asked to check it before sending a real link, the user sent one. It can be deleted in YouTube Studio |
+| First real public run | Done 2026-12-31: five clips posted, none held. All five are publicly visible on the right channel |
+| Same link given again | Checked 2026-12-31: all five show as posted, also through a `youtu.be` link, so none would be posted again |
 
 All work is on `main`. There is no remote repository, so it exists only on the
 user's Mac.
@@ -37,13 +38,9 @@ user's Mac.
 
 1. **User:** in Google Cloud, confirm that the app's publishing status is "In
    production". Otherwise the sign-in expires after 7 days.
-2. **User:** confirm that the private test video is on the right channel, plays,
-   and shows as a Short. It can then be deleted in YouTube Studio.
-3. Run `link-to-shorts` on a link the user supplies. This posts publicly.
-4. Give the same link again and confirm nothing is posted twice.
-5. Fix what that exposes.
-
-**Do not post anything publicly before step 2 is confirmed.**
+2. **User:** watch the five shorts and say what to change about the clips,
+   captions, titles or descriptions.
+3. Run `link-to-shorts` on the next link the user supplies. This posts publicly.
 
 ## How it works
 
@@ -125,6 +122,8 @@ other platforms, more than one YouTube channel.
   Three copyright strikes can cost the channel.
 - Finding clips takes about 15 to 35 minutes for a one-hour video, before
   editing.
+- Where a source video mutes a word, the captioner can fill the gap with a
+  guess, usually a swear word. The skill now says to hide it.
 - If the daily quota runs out at the channel check, the error also suggests the
   wrong causes. Minor; not fixed.
 - Git has no name or email configured, so commits use the Mac's default
