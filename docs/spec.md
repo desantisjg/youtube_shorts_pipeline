@@ -30,8 +30,8 @@ nothing has been posted publicly.**
 | Private test upload | Uploaded 2026-12-30 and accepted by YouTube as private. User has not yet confirmed how it looks |
 | First real public run | Not done |
 
-All work is on the branch `link-to-shorts`. It has not been merged to `main`,
-and there is no remote repository.
+All work is on `main`. There is no remote repository, so it exists only on the
+user's Mac.
 
 ### Next steps, in order
 
@@ -41,7 +41,7 @@ and there is no remote repository.
    and shows as a Short. It can then be deleted in YouTube Studio.
 3. Run `link-to-shorts` on a link the user supplies. This posts publicly.
 4. Give the same link again and confirm nothing is posted twice.
-5. Fix what that exposes, then decide with the user how to merge.
+5. Fix what that exposes.
 
 **Do not post anything publicly before step 2 is confirmed.**
 
