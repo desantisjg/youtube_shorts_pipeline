@@ -20,6 +20,8 @@ def a_run(state="posted"):
     "https://m.youtube.com/watch?app=desktop&v=dQw4w9WgXcQ&list=PL1",
     "https://www.youtube.com/live/dQw4w9WgXcQ",
     "https://www.youtube.com/shorts/dQw4w9WgXcQ",
+    "https://gaming.youtube.com/watch?v=dQw4w9WgXcQ",
+    "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
 ])
 def test_all_youtube_link_forms_share_a_key(url):
     assert source_key(url) == "youtube-dQw4w9WgXcQ"
@@ -77,3 +79,8 @@ def test_overlap(start, end, hit):
 def test_overlap_respects_states_and_ignore():
     assert overlapping(a_run(), 10, 40, {"ready"}) == []
     assert overlapping(a_run(), 10, 40, {"posted"}, ignore=1) == []
+
+
+@pytest.mark.parametrize("url", ["https://twitch.tv/videos/123", "https://m.twitch.tv/videos/123"])
+def test_other_sites_ignore_www_and_mobile_prefixes(url):
+    assert source_key(url) == source_key("https://www.twitch.tv/videos/123")

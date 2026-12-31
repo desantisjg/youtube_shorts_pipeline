@@ -3,22 +3,20 @@
 The important distinction here is between an upload that certainly failed and
 one that might have gone through. Only the first kind is safe to try again.
 """
-import http.client
 import random
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
-import httplib2
-from google.auth.exceptions import GoogleAuthError, TransportError
+from google.auth.exceptions import GoogleAuthError
 from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 
 from yt_shorts import ShortsError
+from yt_shorts.account import CONNECTION_ERRORS
 
 MAX_RETRIES = 10
 RETRY_STATUSES = {500, 502, 503, 504}
-CONNECTION_ERRORS = (httplib2.HttpLib2Error, http.client.HTTPException, OSError, TransportError)
 
 
 class UploadRefused(ShortsError):
@@ -45,24 +43,25 @@ def upload_video(service, path: Path, title: str, description: str, privacy: str
         },
         media_body=MediaFileUpload(str(path), mimetype="video/mp4", chunksize=5 * 1024 * 1024, resumable=True),
     )
-    retries, trouble, response = 0, False, None
+    retries, response = 0, None
     while response is None:
         try:
             # After an error, next_chunk first asks YouTube what already arrived.
             _, response = request.next_chunk()
         except (HttpError, GoogleAuthError, *CONNECTION_ERRORS) as e:
-            started = request.resumable_uri is not None
             retry = isinstance(e, CONNECTION_ERRORS) or (isinstance(e, HttpError) and e.resp.status in RETRY_STATUSES)
             if retry and retries < MAX_RETRIES:
-                trouble = trouble or started
                 sleep(random.random() * min(2 ** retries, 60))
                 retries += 1
                 continue
             message = e.reason if isinstance(e, HttpError) else str(e)
-            if not started or not (retry or trouble):
+            # Only an upload that never began is certainly not on YouTube. Once bytes
+            # are moving, httplib2 may have quietly resent a request whose first
+            # copy went through, so even a plain refusal proves nothing.
+            if request.resumable_uri is None:
                 raise UploadRefused(f"YouTube did not take the upload: {message}") from e
             raise UploadUncertain(f"the upload broke off and may or may not have finished: {message}") from e
-    if not response.get("id"):
+    if not isinstance(response, dict) or not response.get("id"):
         raise UploadUncertain("YouTube accepted the upload but did not say which video it became")
     return response["id"]
 

@@ -26,7 +26,8 @@ asking. Giving the same link again resumes an unfinished run.
 | `sign-in [--change-channel]` | Connects a channel and remembers it |
 | `show --source 'URL'` | Lists the clips made from a video |
 | `add FILE` | Checks a finished clip and records it as ready |
-| `hold FILE` | Records a clip that should not be posted, with the reason |
+| `hold FILE` | Records a new clip that should not be posted, with the reason |
+| `hold --source 'URL' --clip N --reason 'why'` | Stops a ready clip from being posted |
 | `upload --source 'URL' --clip N [--private]` | Posts one ready clip |
 | `resolve --source 'URL' --clip N (--live URL \| --not-live)` | Settles an upload that may or may not have finished |
 

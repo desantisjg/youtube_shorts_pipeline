@@ -72,9 +72,17 @@ def test_never_getting_started_is_definite(youtube, send):
     assert len(http.request_sequence) == 11
 
 
-def test_refusal_of_the_first_bytes_is_definite(youtube, send):
-    with pytest.raises(UploadRefused):
-        send(youtube(START, reply(status=400))[0])
+@pytest.mark.parametrize("code", [400, 408, 501])
+def test_any_failure_once_bytes_were_sent_is_uncertain(youtube, send, code):
+    # httplib2 silently resends after a dropped connection, so even a first
+    # refusal can follow an upload that went through.
+    with pytest.raises(UploadUncertain):
+        send(youtube(START, reply(status=code))[0])
+
+
+def test_unreadable_reply_is_uncertain(youtube, send):
+    with pytest.raises(UploadUncertain):
+        send(youtube(START, ({"status": "200"}, "<html>hello</html>"))[0])
 
 
 def test_giving_up_midway_is_uncertain(youtube, send):

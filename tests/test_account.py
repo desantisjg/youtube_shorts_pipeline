@@ -2,12 +2,15 @@ import json
 from pathlib import Path
 
 import google.auth.exceptions
+import httplib2
 import google.oauth2.credentials
 import pytest
 from conftest import reply
+from google_auth_oauthlib.flow import InstalledAppFlow
+from oauthlib.oauth2.rfc6749.errors import AccessDeniedError
 
 from yt_shorts import ShortsError
-from yt_shorts.account import Channel, connect, get_channel, require_channel, sign_in
+from yt_shorts.account import Channel, browser_flow, connect, get_channel, require_channel, sign_in
 
 SECRETS = Path("client_secrets.json")
 MINE = reply({"items": [{"id": "UC1", "snippet": {"title": "My Channel"}}]})
@@ -110,3 +113,40 @@ def test_stale_token_is_refreshed_and_saved_privately(tmp_path, monkeypatch):
     connect(tmp_path)
     assert json.loads((tmp_path / "token.json").read_text())["token"] == "new"
     assert (tmp_path / "token.json").stat().st_mode & 0o777 == 0o600
+
+
+@pytest.mark.parametrize("error", [httplib2.ServerNotFoundError("no network"), ConnectionResetError("dropped"),
+                                   google.auth.exceptions.TransportError("no network")])
+def test_no_network_is_explained(youtube, error):
+    service, http = youtube()
+
+    def fail(*a, **k):
+        raise error
+    http.request = fail
+    with pytest.raises(ShortsError, match="reach YouTube"):
+        get_channel(service)
+
+
+def test_damaged_channel_file_blocks_uploads_but_can_be_replaced(sign, tmp_path, youtube):
+    sign("one", MINE)
+    (tmp_path / ".local/channel.json").write_text("{")
+    with pytest.raises(ShortsError, match="--change-channel"):
+        require_channel(youtube(MINE)[0], tmp_path / ".local")
+    with pytest.raises(ShortsError, match="--change-channel"):
+        sign("two", MINE)
+    assert sign("two", MINE, change_channel=True).id == "UC1"
+    require_channel(youtube(MINE)[0], tmp_path / ".local")
+
+
+@pytest.mark.parametrize("error,words", [(AccessDeniedError(), "cancelled"), (Warning("scope changed"), "both permission")])
+def test_declining_in_the_browser_is_explained(tmp_path, monkeypatch, error, words):
+    secrets = tmp_path / "secrets.json"
+    secrets.write_text(json.dumps({"installed": {
+        "client_id": "c", "client_secret": "s", "redirect_uris": ["http://localhost"],
+        "auth_uri": "https://example.com/auth", "token_uri": "https://example.com/token"}}))
+
+    def decline(self, **kw):
+        raise error
+    monkeypatch.setattr(InstalledAppFlow, "run_local_server", decline)
+    with pytest.raises(ShortsError, match=words):
+        browser_flow(secrets)

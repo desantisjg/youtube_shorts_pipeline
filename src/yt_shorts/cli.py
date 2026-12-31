@@ -9,7 +9,7 @@ from yt_shorts import ShortsError
 from yt_shorts import account
 from yt_shorts.account import require_channel, sign_in
 from yt_shorts.media import check_text, check_video, fetch_clip
-from yt_shorts.records import Clip, load_run, overlapping, save_run, source_key
+from yt_shorts.records import Clip, load_run, locked, overlapping, save_run, source_key
 from yt_shorts.upload import UploadRefused, UploadUncertain, check_outcome, upload_video
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None, *, root: Path = PROJECT_ROOT, connect=ac
             case "add":
                 _add(root, runs, args.file)
             case "hold":
-                _hold(runs, args.file)
+                _hold(runs, args)
             case "upload":
                 privacy = "private" if args.private else "public"
                 _upload(root, runs, local, args.source, args.clip, privacy, connect, sleep)
@@ -54,8 +54,11 @@ def _parser() -> argparse.ArgumentParser:
     p = commands.add_parser("add", help="check a finished clip and record it as ready")
     p.add_argument("file", type=Path, help="JSON file: source, start, end, title, description, clip")
 
-    p = commands.add_parser("hold", help="record a clip that should not be posted")
-    p.add_argument("file", type=Path, help="JSON file: source, start, end, title, reason")
+    p = commands.add_parser("hold", help="keep a clip from being posted: a new one from a file, or one that is ready")
+    p.add_argument("file", type=Path, nargs="?", help="JSON file: source, start, end, title, reason")
+    p.add_argument("--source", help="link to the source video, for a clip that is ready")
+    p.add_argument("--clip", type=int, help="number of the ready clip")
+    p.add_argument("--reason", help="why the ready clip should not be posted")
 
     p = commands.add_parser("upload", help="post one ready clip")
     p.add_argument("--source", required=True, help="link to the source video")
@@ -76,39 +79,77 @@ def _show(runs, source) -> None:
     if not run.clips:
         print("no record yet for this video")
     for c in run.clips:
-        print(f"{c.number}  {c.state:<9}  {c.start:g}-{c.end:g}s  {c.title}  {c.url or ''}  {c.reason or ''}".rstrip())
+        print(f"{c.number}  {_state(c):<9}  {c.start:g}-{c.end:g}s  {c.title}  {c.url or ''}  {c.reason or ''}".rstrip())
+
+
+def _state(clip) -> str:
+    if clip.state != "posted":
+        return clip.state
+    note = {"accepted": None, "processing": "still processing when last checked"}.get(clip.outcome, "not confirmed")
+    return ", ".join(filter(None, ("posted", clip.privacy, note)))
 
 
 def _add(root, runs, file) -> None:
     fields = _read_request(file, texts=("source", "title", "description", "clip"))
     check_text(fields["title"], fields["description"])
-    run = load_run(runs, fields["source"])
-    _refuse_overlap(run, fields["start"], fields["end"], {"ready", "uploading", "posted"})
-    number = run.next_number()
-    video = root / "clips" / f"{run.source_key}-{number}.mp4"
-    fetch_clip(fields["clip"], video)
-    try:
-        check_video(video)
-    except ShortsError:
-        video.unlink()
-        raise
-    run.clips.append(Clip(number, fields["start"], fields["end"], fields["title"], fields["description"],
-                          str(video.relative_to(root)), "ready"))
-    save_run(runs, run)
+    with locked(runs, fields["source"]):
+        run = load_run(runs, fields["source"])
+        _refuse_overlap(run, fields["start"], fields["end"], {"ready", "uploading", "posted"})
+        number = run.next_number()
+        video = root / "clips" / f"{run.source_key}-{number}.mp4"
+        fetch_clip(fields["clip"], video)
+        try:
+            check_video(video)
+        except ShortsError:
+            video.unlink()
+            raise
+        run.clips.append(Clip(number, fields["start"], fields["end"], fields["title"], fields["description"],
+                              str(video.relative_to(root)), "ready"))
+        save_run(runs, run)
     print(f"clip {number} is ready")
 
 
-def _hold(runs, file) -> None:
-    fields = _read_request(file, texts=("source", "title", "reason"))
-    run = load_run(runs, fields["source"])
-    number = run.next_number()
-    run.clips.append(Clip(number, fields["start"], fields["end"], fields["title"], "", None, "held",
-                          reason=fields["reason"]))
-    save_run(runs, run)
+def _hold(runs, args) -> None:
+    reference = (args.source, args.clip, args.reason)
+    if args.file and reference == (None, None, None):
+        number = _hold_new(runs, _read_request(args.file, texts=("source", "title", "reason")))
+    elif not args.file and None not in reference:
+        number = _hold_ready(runs, *reference)
+    else:
+        raise ShortsError("use either `hold FILE`, or `hold --source URL --clip N --reason TEXT` for a ready clip")
     print(f"clip {number} is held")
 
 
+def _hold_new(runs, fields) -> int:
+    with locked(runs, fields["source"]):
+        run = load_run(runs, fields["source"])
+        for ready in overlapping(run, fields["start"], fields["end"], {"ready"}):
+            raise ShortsError(f"clip {ready.number} already covers this moment and is ready to post. To stop it, use "
+                              f"`hold --source URL --clip {ready.number} --reason TEXT`")
+        number = run.next_number()
+        run.clips.append(Clip(number, fields["start"], fields["end"], fields["title"], "", None, "held",
+                              reason=fields["reason"]))
+        save_run(runs, run)
+    return number
+
+
+def _hold_ready(runs, source, number, reason) -> int:
+    with locked(runs, source):
+        run = load_run(runs, source)
+        clip = run.get(number)
+        if clip.state != "ready":
+            raise ShortsError(f"clip {number} is {clip.state}; only ready clips can be held")
+        clip.state, clip.reason = "held", reason
+        save_run(runs, run)
+    return number
+
+
 def _upload(root, runs, local, source, number, privacy, connect, sleep) -> None:
+    with locked(runs, source):
+        _upload_locked(root, runs, local, source, number, privacy, connect, sleep)
+
+
+def _upload_locked(root, runs, local, source, number, privacy, connect, sleep) -> None:
     run = load_run(runs, source)
     clip = run.get(number)
     if clip.state == "uploading":
@@ -147,6 +188,8 @@ def _upload(root, runs, local, source, number, privacy, connect, sleep) -> None:
         clip.state, clip.reason = "held", f"YouTube rejected it: {outcome.reason}"
         save_run(runs, run)
         raise ShortsError(f"YouTube rejected clip {number}: {outcome.reason}")
+    clip.privacy, clip.outcome = outcome.privacy, outcome.status
+    save_run(runs, run)
     if outcome.privacy and outcome.privacy != privacy:
         print(f"warning: {clip.url} is {outcome.privacy}, but {privacy} was requested. Change it in YouTube Studio")
     elif outcome.status == "processing":
@@ -160,18 +203,19 @@ def _upload(root, runs, local, source, number, privacy, connect, sleep) -> None:
 
 
 def _resolve(runs, source, number, live) -> None:
-    run = load_run(runs, source)
-    clip = run.get(number)
-    if clip.state != "uploading":
-        raise ShortsError(f"clip {number} is {clip.state}; there is nothing to settle")
-    if live:
-        key = source_key(live)
-        if not key.startswith("youtube-"):
-            raise ShortsError(f"not a YouTube link: {live!r}")
-        _mark_posted(clip, key.removeprefix("youtube-"))
-    else:
-        clip.state = "ready"
-    save_run(runs, run)
+    with locked(runs, source):
+        run = load_run(runs, source)
+        clip = run.get(number)
+        if clip.state != "uploading":
+            raise ShortsError(f"clip {number} is {clip.state}; there is nothing to settle")
+        if live:
+            key = source_key(live)
+            if not key.startswith("youtube-"):
+                raise ShortsError(f"not a YouTube link: {live!r}")
+            _mark_posted(clip, key.removeprefix("youtube-"))
+        else:
+            clip.state = "ready"
+        save_run(runs, run)
     print(f"clip {number} is {clip.state}")
 
 

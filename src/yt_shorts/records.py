@@ -3,17 +3,19 @@
 These records are what stops a clip being posted twice, so a record that
 cannot be read is an error, never an empty record.
 """
+import fcntl
 import hashlib
 import json
 import os
 import re
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit
 
 from yt_shorts import ShortsError
 
-YOUTUBE_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"}
+YOUTUBE_HOSTS = {"youtube.com", "music.youtube.com", "gaming.youtube.com", "youtube-nocookie.com", "youtu.be"}
 YOUTUBE_ID = re.compile(r"[A-Za-z0-9_-]{11}")
 # Link parts that say where to start or who shared it, not which video it is.
 IGNORED_PARAMS = {"t", "start", "si", "feature"}
@@ -31,6 +33,8 @@ class Clip:
     reason: str | None = None
     video_id: str | None = None
     url: str | None = None
+    privacy: str | None = None  # what YouTube last said, if it was asked
+    outcome: str | None = None  # accepted, processing or unknown, once posted
 
 
 @dataclass
@@ -52,7 +56,7 @@ class Run:
 def source_key(url: str) -> str:
     """A file-safe name for a video, the same however its link is written."""
     parts = urlsplit(url.strip())
-    host = (parts.hostname or "").lower()
+    host = re.sub(r"^(www|m)\.", "", (parts.hostname or "").lower())
     if parts.scheme not in ("http", "https") or not host:
         raise ShortsError(f"not a video link: {url!r}")
     if host in YOUTUBE_HOSTS:
@@ -76,6 +80,23 @@ def _youtube_id(host, parts, url) -> str:
     if not YOUTUBE_ID.fullmatch(candidate):
         raise ShortsError(f"that YouTube link does not point to a single video: {url!r}")
     return candidate
+
+
+@contextmanager
+def locked(runs_dir: Path, source_url: str):
+    """Hold a video's record for one command, from reading it to the last write.
+
+    Two commands working from their own copies would undo each other's
+    changes, and a clip could be posted twice.
+    """
+    runs_dir.mkdir(parents=True, exist_ok=True)
+    with open(runs_dir / f"{source_key(source_url)}.lock", "w") as f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as e:
+            raise ShortsError("another yt-shorts command is working on this video; "
+                              "wait for it to finish, then try again") from e
+        yield  # closing the file releases the lock, even if the program is killed
 
 
 def load_run(runs_dir: Path, source_url: str) -> Run:

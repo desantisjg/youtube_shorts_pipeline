@@ -298,3 +298,75 @@ def test_ready_clip_whose_file_is_gone_is_held_so_it_can_be_replaced(app):
     assert app.http.request_sequence == []
     assert app.clips[0].state == "held"
     assert app("add", app.write()) == 0
+
+
+def test_no_other_command_can_touch_a_video_while_it_uploads(app, monkeypatch, capsys):
+    app.seed("ready")
+    app.seed("ready", start=50.0, end=60.0)
+    request = app.write(start=70, end=80)
+    held = app.root / "held.json"
+    held.write_text(json.dumps({"source": URL, "start": 90, "end": 95, "title": "T", "reason": "R"}))
+    results = []
+
+    def busy(*a, **k):
+        same_video = "https://youtu.be/dQw4w9WgXcQ"
+        for command in (["upload", "--source", same_video, "--clip", 1], ["upload", "--source", URL, "--clip", 2],
+                        ["resolve", "--source", URL, "--clip", 1, "--not-live"], ["add", request], ["hold", held],
+                        ["hold", "--source", URL, "--clip", 2, "--reason", "R"]):
+            results.append(cli.main([str(c) for c in command], root=app.root, connect=None))
+        return "abc"
+    monkeypatch.setattr(cli, "upload_video", busy)
+    assert app.upload(replies=(MINE, status())) == 0
+    assert results == [1] * 6
+    assert capsys.readouterr().err.count("another yt-shorts command") == 6
+    assert [c.state for c in app.clips] == ["posted", "ready"]
+
+
+def test_the_video_is_free_again_after_a_failed_command(app, monkeypatch):
+    app.seed("ready")
+    assert app.upload(replies=(OTHER,)) == 1
+    assert app.upload() == 0
+
+
+def test_a_ready_clip_can_be_held_and_then_replaced(app):
+    app("add", app.write())
+    assert app("hold", "--source", URL, "--clip", 1, "--reason", "wrong name in caption") == 0
+    assert (app.clips[0].state, app.clips[0].reason) == ("held", "wrong name in caption")
+    assert app.upload() == 1
+    assert app("add", app.write(title="Better")) == 0
+
+
+@pytest.mark.parametrize("state", ["uploading", "posted", "held"])
+def test_only_ready_clips_can_be_held(app, state):
+    app.seed(state)
+    assert app("hold", "--source", URL, "--clip", 1, "--reason", "R") == 1
+    assert app.clips[0].state == state
+
+
+def test_holding_a_moment_that_is_already_ready_points_to_that_clip(app, capsys):
+    app.seed("ready")
+    assert app("hold", app.write(clip=None, reason="bad caption")) == 1
+    assert "--clip 1" in capsys.readouterr().err
+    assert [c.state for c in app.clips] == ["ready"]
+
+
+@pytest.mark.parametrize("args", [
+    [], ["--source", URL], ["--source", URL, "--clip", "1"], ["x.json", "--source", URL, "--clip", "1", "--reason", "R"]])
+def test_hold_needs_a_file_or_a_full_clip_reference(app, args, capsys):
+    assert app("hold", *args) == 1
+    assert "hold FILE" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("extra,outcome,shown", [
+    ([], Outcome("accepted", "public", None), "posted, public "),
+    (["--private"], Outcome("accepted", "private", None), "posted, private "),
+    ([], Outcome("accepted", "private", None), "posted, private "),
+    ([], Outcome("processing", "public", None), "posted, public, still processing when last checked"),
+    ([], Outcome("unknown", None, None), "posted, not confirmed")])
+def test_show_remembers_what_youtube_said(app, monkeypatch, capsys, extra, outcome, shown):
+    app.seed("ready")
+    monkeypatch.setattr(cli, "check_outcome", lambda *a, **k: outcome)
+    app.upload(*extra, replies=(MINE, START, DONE))
+    capsys.readouterr()
+    app("show", "--source", URL)
+    assert shown in capsys.readouterr().out
