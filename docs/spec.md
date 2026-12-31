@@ -30,7 +30,7 @@ manual steps after the link.**
 | Private test upload | Uploaded 2026-12-30 and accepted by YouTube as private. Asked to check it before sending a real link, the user sent one. It can be deleted in YouTube Studio |
 | First real public run | Done 2026-12-31: five clips posted, none held. All five are publicly visible on the right channel |
 | Same link given again | Checked 2026-12-31: all five show as posted, also through a `youtu.be` link, so none would be posted again |
-| Analytics dashboard | Designed 2026-12-31, and the user settled its open questions. Not built |
+| Analytics dashboard | Designed 2026-12-31, and the user settled its open questions. The user chose the `1-side-by-side-v2` mockup. Not built |
 
 The dashboard is being worked on in the `analytics-dashboard` branch. Everything
 else is on `main`. The remote, `origin`, is
@@ -48,8 +48,8 @@ channel, so commit IDs from before then no longer exist. The old history is kept
 2. **User:** watch the five shorts and say what to change about the clips,
    captions, titles or descriptions.
 3. Run `link-to-shorts` on the next link the user supplies. This posts publicly.
-4. **User:** give the go-ahead to build the dashboard from "Analytics dashboard:
-   MVP design".
+4. **User:** give the go-ahead to build the dashboard from
+   `docs/mockups/1-side-by-side-v2.html` and "Analytics dashboard: MVP design".
 5. **User:** in Google Cloud, enable the YouTube Analytics API. The build starts
    with one real read, which needs it.
 6. Build the dashboard.
@@ -186,9 +186,20 @@ total: weekly figures are two to three days behind and include deleted videos.
 ### The page
 
 Colors come from the `brand` skill, and layout, type and wording from
-`taste-skill`. Where they disagree on color, `brand` wins. Light theme only. The
-layout was tried on a throwaway page with made-up figures: both answers were
-visible without scrolling at 1280 by 680 and 1440 by 790.
+`taste-skill`. Where they disagree on color, `brand` wins. Light theme only.
+
+**Build from `docs/mockups/1-side-by-side-v2.html`, the user's final choice on
+2026-12-31.** It is mockup 1 with containers around the totals. It uses made-up figures and shows both
+answers without scrolling at 1280 by 680. The sketch below is the same layout.
+
+The other mockups in `docs/mockups/` are kept for comparison. Each has a
+screenshot.
+
+| Mockup | Layout | Differs from this design by |
+|---|---|---|
+| `1-side-by-side.html` | Growth on the left, shorts on the right, totals under the chart | Totals have no containers |
+| `2-growth-first.html` | Large headline and full-width chart, then shorts with the totals beside them. Only the top three shorts show at 1280 by 680 | Totals sit in one bone panel |
+| `3-shorts-first.html` | Totals across the top, then shorts, with growth in a narrower column on the right | Totals sit in a bone band. Views comes second in the table, with a pine blue bar for each short |
 
 ```
 Channel name                                     Updated today at 11:52  [Refresh]
@@ -206,11 +217,11 @@ All time: seven totals             ...
 | Part | Design |
 |---|---|
 | Growth headline | A sentence stating the answer and naming the period: rose, fell or held steady. The largest text on the page. If the two periods fall on different sides of the 16 November change, the text below says engaged views are the fairer guide |
-| Chart | Two lines on one scale over the last 12 complete weeks or months. Each ends in a dot with its name and latest number beside it, so no legend is needed. If the ends are too close, the labels move apart and thin lines connect them |
+| Chart | Two lines on one scale over the last 12 complete weeks or months. Weeks are labelled by their last day, to match the headline. Each ends in a dot with its name and latest number beside it, so no legend is needed. If the ends are too close, the labels move apart and thin lines connect them |
 | Counting change | A dashed upright line before the first period the 16 November change affects, labelled "Views counted differently from 16 Nov" |
 | Period in progress | A sentence under the chart, such as "December so far", with both numbers. It isn't drawn, because an unfinished week would look like a sudden fall |
 | Chart details | Pointing at a period, or reaching it with the keyboard, shows its dates and both numbers. The same figures are in a table for screen readers |
-| Totals | Plain numbers with labels, not cards. The average is labelled "Average views per short". Engaged views and watch time carry their date in the label |
+| Totals | Each in its own container, number above label: four in the first row, three in the second, as wide as the chart column. The average is labelled "Average views per short". Engaged views and watch time carry their date in the label |
 | Table | Opens sorted by views, highest first. Headers are buttons, and the sorted one is underlined. Titles link to the video on YouTube. Missing values sort last |
 | Explanations | A closed "About these figures" section below the table: views, engaged views, delays, subscriber rounding, and why totals differ |
 | Narrow window | One column: growth, totals, then shorts. Below 1,000 pixels the table drops Published, Likes and Comments |
@@ -224,6 +235,7 @@ All time: seven totals             ...
 | Views line | `--chart-main` | Pine blue |
 | Engaged views line | `--chart-highlight` | Blaze orange. **The only orange on the page** |
 | Table and chart lines | `--divider` | Bone |
+| Containers for the totals | `--panel` | Bone |
 
 Rises and falls are given in words and numbers, never by color. The font is
 Figtree, which has an open license and is stored in the repo.
@@ -294,6 +306,7 @@ since posting.
 | Dashboard: "best" means most views of all time | |
 | Dashboard: show subscribers lost as well as gained | |
 | Dashboard: leave private videos out | |
+| Dashboard: the `1-side-by-side-v2` mockup, with growth and shorts side by side and containers around the totals | `1-side-by-side`, without containers; `2-growth-first`; `3-shorts-first` |
 
 ### Proposed by Claude and approved in the design
 
