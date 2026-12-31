@@ -128,15 +128,17 @@ def _periods(unit: str, answers: Answers) -> list[Period]:
 
 
 def _growth(unit: str, answers: Answers, end: date | None) -> dict:
+    began = pacific_day(answers.started)
     periods = _periods(unit, answers)
     complete = [p for p in periods if p.last <= end]
     shown = complete[-PERIODS_SHOWN:]
-    if len(complete) > 1:
+    # A period the channel began partway through has fewer days, so comparing with it would show a rise that never happened.
+    if len(complete) > 1 and complete[-2].first >= began:
         words = _comparison(unit, complete[-2], complete[-1])
     elif complete:
-        words = _only_one(unit, complete[0])
+        words = _nothing_earlier(unit, complete[-1])
     else:
-        words = _none_yet(unit, pacific_day(answers.started))
+        words = _none_yet(unit, began)
     return {
         "unit": unit,
         **words,
@@ -168,11 +170,11 @@ def _comparison(unit: str, before: Period, after: Period) -> dict:
     }
 
 
-def _only_one(unit: str, period: Period) -> dict:
+def _nothing_earlier(unit: str, period: Period) -> dict:
     return {
         "headline": f"{_count(period.views, 'view')} in {_when(unit, period)}",
         "facts": [[_count(period.engaged, "engaged view"), ""], [_subscribers(period), ""]],
-        "note": f"There is no earlier {unit} to compare with yet.",
+        "note": f"There is no earlier complete {unit} to compare with yet.",
     }
 
 

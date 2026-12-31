@@ -21,7 +21,7 @@ manual steps after the link.**
 
 | Part | Status |
 |---|---|
-| `yt-shorts` program | Done. 378 tests pass, none of which contact YouTube: 142 for uploading and 236 for the dashboard |
+| `yt-shorts` program | Done. 382 tests pass, none of which contact YouTube: 142 for uploading and 240 for the dashboard |
 | `link-to-shorts` skill | Used for the first real run; one line added from what it showed |
 | Independent code review | Done. All serious findings fixed |
 | Google Cloud: YouTube Data API v3 | Enabled; the sign-in's channel check worked |
@@ -32,7 +32,7 @@ manual steps after the link.**
 | Same link given again | Checked 2026-12-31: all five show as posted, also through a `youtu.be` link, so none would be posted again |
 | Google Cloud: YouTube Analytics API | Enabled 2026-12-31; the first real read worked |
 | Dashboard sign-in | Done 2026-12-31, on the channel uploads go to |
-| Analytics dashboard | Built 2026-12-31 and opened on the real channel. The page matches the chosen mockup. **Not yet compared with YouTube Studio**, because YouTube has not processed any of the channel's days. Not committed yet; the user does that |
+| Analytics dashboard | Built 2026-12-31 and opened on the real channel. The page matches the chosen mockup. **Not yet compared with YouTube Studio**, because YouTube has not processed any of the channel's days. Reviewed 2026-12-31 against `docs/REVIEW.md`, and both Important findings fixed. On the `analytics-dashboard` branch, not yet merged to `main` |
 
 The dashboard is being worked on in the `analytics-dashboard` branch. Everything
 else is on `main`. The remote, `origin`, is
@@ -50,7 +50,7 @@ channel, so commit IDs from before then no longer exist. The old history is kept
 2. **User:** watch the five shorts and say what to change about the clips,
    captions, titles or descriptions.
 3. Run `link-to-shorts` on the next link the user supplies. This posts publicly.
-4. **User:** review and commit the dashboard on the `analytics-dashboard` branch.
+4. **User:** merge the `analytics-dashboard` branch into `main`.
 5. **User:** from about 7 January, compare the dashboard with YouTube Studio, as
    described under "How it will be checked". By then the week of 28 December to
    3 January is complete and at least three days old. Check that each short has a
@@ -99,7 +99,7 @@ settled its open questions the same day, and it was built the same day.
 |---|---|---|
 | 1 | The first real read, on 2026-12-31, worked, but the channel is too new for YouTube to have processed any of its days. A request naming 200 videos was accepted; that it returns a row for each is documented but not yet seen | Check when the user compares the dashboard with YouTube Studio. If rows are missing, make one request per video |
 | 2 | If the Google app is still in "Testing", the dashboard's sign-in expires every 7 days, like the upload one | Confirm "In production" (next step 1) |
-| 3 | New posts reach the growth figures late. The shorts posted on 2026-12-31 count in the totals at once, and should reach the period in progress about 3 January and the first complete week about 6 January. The first weekly comparison should come about 13 January, because history starts at the channel's first day | Nothing to fix. The page shows the date its figures run to, and when the first complete week or month ends |
+| 3 | New posts reach the growth figures late. The shorts posted on 2026-12-31 count in the totals at once, and should reach the period in progress about 3 January and the first complete week about 6 January. The first weekly comparison should come about 20 January and the first monthly one in early March, because the channel began partway through a week and a month, and those aren't compared with | Nothing to fix. The page shows the date its figures run to, and when the first complete week or month ends |
 
 **Settled by the user on 2026-12-31.**
 
@@ -176,9 +176,11 @@ and new. Figures saved for another channel, or a damaged file, are ignored.
 - **History starts at the channel's first day.** YouTube returns zeros for the days
   before it, which would look like real days without views.
 - **A period is complete** when YouTube has returned its last day or a later one.
+  If the channel began partway through it, it is still shown, but nothing is compared
+  with it: it has fewer days, so the next one would seem to rise.
 - **Comparison:** the latest complete period against the one before it. Both
   numbers are always shown with the percentage. If the earlier number is zero, no
-  percentage is shown. If there is no earlier period, the page says so.
+  percentage is shown. If there is no earlier period to compare with, the page says so.
 - **Watch time** arrives in minutes and is shown in hours.
 - **Missing numbers:** a video published after the "runs to" date shows "Not yet"
   for watch time. An older video YouTube returns no row for shows 0. A count
@@ -344,6 +346,7 @@ The user was told about these but was not asked to approve each one.
 | A ready clip can be held; one whose file is missing is held automatically | Otherwise it could be neither stopped nor replaced |
 | Asking to check on a run never posts | Someone asking for status doesn't expect a public upload |
 | Dashboard: history starts at the channel's first day | YouTube fills earlier days with zeros, which would look like a fall or a rise that never happened |
+| Dashboard: the week and month the channel began in aren't compared with | They have fewer days, so the next one would show a rise that never happened. Found in the code review; the user asked for the fix |
 | Dashboard: the daily request also asks for watch time | Otherwise the date shown beside watch time could be later than the watch time itself |
 | Dashboard: Google having a problem is reported as such, not as an expired sign-in | Google reports both the same way, and signing in again wouldn't help |
 | Brand colors: green for actions, orange only for highlights, not used for captions | Small text on orange is hard to read, and captions already have their own style |

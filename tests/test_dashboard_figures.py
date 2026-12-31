@@ -144,10 +144,33 @@ def test_one_complete_period_is_shown_without_a_comparison():
     d = growth("weekly", ("2026-05-04", "2026-05-10", 1, 1, 1, 0))
     assert d["headline"] == "1 view in the week to 10 May"
     assert d["facts"] == [["1 engaged view", ""], ["1 subscriber gained, 0 lost", ""]]
-    assert d["note"] == "There is no earlier week to compare with yet."
+    assert d["note"] == "There is no earlier complete week to compare with yet."
     m = growth("monthly", ("2026-05-01", "2026-05-31", 1200))
     assert m["headline"] == "1,200 views in May"
-    assert m["note"] == "There is no earlier month to compare with yet."
+    assert m["note"] == "There is no earlier complete month to compare with yet."
+
+
+@pytest.mark.parametrize("started,compared", [("2026-05-04", True), ("2026-05-05", False), ("2026-05-10", False)])
+def test_a_week_the_channel_began_partway_through_is_not_compared_with(started, compared):
+    # 100 views on every day there was a channel, so any rise would come only from counting fewer days.
+    days = spread(started, "2026-05-10", 100 * (11 - int(started[-2:]))) + spread("2026-05-11", "2026-05-17", 700, 350, 4, 1)
+    d = show(days=days, started=f"{started}T18:00:00Z")["weekly"]
+    assert d["names"] == ["4 to 10 May", "11 to 17 May"]  # still shown
+    if compared:
+        assert d["headline"] == "Views held steady in the week to 17 May"
+    else:
+        assert d["headline"] == "700 views in the week to 17 May"
+        assert d["facts"] == [["350 engaged views", ""], ["4 subscribers gained, 1 lost", ""]]
+        assert d["note"] == "There is no earlier complete week to compare with yet."
+
+
+def test_a_month_the_channel_began_partway_through_is_not_compared_with():
+    days = spread("2026-04-29", "2026-04-30", 200) + spread("2026-05-01", "2026-05-31", 3100)
+    d = show(days=days, started="2026-04-29T18:00:00Z")["monthly"]
+    assert d["headline"] == "3,100 views in May"
+    assert d["note"] == "There is no earlier complete month to compare with yet."
+    later = show(days=days + spread("2026-06-01", "2026-06-30", 6200), started="2026-04-29T18:00:00Z")["monthly"]
+    assert later["headline"] == "Views rose 100% in June"  # May was a whole month
 
 
 def test_no_complete_period_says_when_the_first_one_ends():
