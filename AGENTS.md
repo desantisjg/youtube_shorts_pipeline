@@ -10,3 +10,4 @@ the working rules.
   same change, including its "Last updated" date.
 - This project posts publicly to a real YouTube channel. Check "Current status"
   in `docs/spec.md` before running any upload.
+- After completing work, ensure you are updating spec.md 

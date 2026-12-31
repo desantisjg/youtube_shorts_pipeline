@@ -30,8 +30,10 @@ manual steps after the link.**
 | Private test upload | Uploaded 2026-12-30 and accepted by YouTube as private. Asked to check it before sending a real link, the user sent one. It can be deleted in YouTube Studio |
 | First real public run | Done 2026-12-31: five clips posted, none held. All five are publicly visible on the right channel |
 | Same link given again | Checked 2026-12-31: all five show as posted, also through a `youtu.be` link, so none would be posted again |
+| Analytics dashboard | Intent agreed 2026-12-31. Not designed or built yet |
 
-All work is on `main`. The remote, `origin`, is
+The dashboard is being worked on in the `analytics-dashboard` branch. Everything
+else is on `main`. The remote, `origin`, is
 https://github.com/desantisjg/youtube_shorts_pipeline. The user makes the first
 commit and push to it themselves. Treat everything pushed there as public.
 
@@ -46,6 +48,9 @@ channel, so commit IDs from before then no longer exist. The old history is kept
 2. **User:** watch the five shorts and say what to change about the clips,
    captions, titles or descriptions.
 3. Run `link-to-shorts` on the next link the user supplies. This posts publicly.
+4. Design the analytics dashboard from `docs/changes/analytics-dashboard/intent.md`.
+5. **User:** in Google Cloud, enable the YouTube Analytics API. The dashboard
+   needs it before it can show real figures.
 
 ## How it works
 
@@ -86,6 +91,11 @@ A clip is always in one of four states:
 | MVP first | |
 | Use the YouTube Data API v3 | |
 | Make this repo public, without revealing which channel it posts to | |
+| Dashboard: use the YouTube Analytics API with the Data API | The YouTube Reporting API, named in the first draft |
+| Dashboard: cover the whole channel, with real data only | Only shorts posted by this tool; sample data |
+| Dashboard: its own read-only sign-in | Sharing the sign-in used for uploads |
+| Dashboard: only has to run on this computer | A setup that works for non-technical people on a fresh copy |
+| Dashboard: refresh on opening and by button, keeping the last figures | Daily background collection; saving nothing |
 
 ### Proposed by Claude and approved in the design
 
@@ -117,8 +127,9 @@ The user was told about these but was not asked to approve each one.
 
 ## Not in the MVP
 
-Scheduling, watching channels for new videos, custom thumbnails, analytics,
-other platforms, more than one YouTube channel.
+Scheduling, watching channels for new videos, custom thumbnails, other
+platforms, more than one YouTube channel. Analytics was left out of the first
+MVP and is now its own change.
 
 ## Known limits and open issues
 
@@ -145,6 +156,15 @@ Read from Google's documentation on 2026-12-30. Check again if behavior differs.
 - While a Google app is in "Testing", sign-ins expire after 7 days.
 - Vertical or square videos up to three minutes count as Shorts.
 
+Read on 2026-12-31, for the dashboard:
+
+- YouTube Analytics API figures run 48 to 72 hours behind. It reports by day and
+  month; the pages read list no weekly option.
+- It gives subscribers gained and lost, but not the total. The Data API gives the
+  total, rounded down to three significant figures.
+- The documentation is unclear on whether the current read-only permission covers
+  analytics. Plan to ask for `yt-analytics.readonly` as well.
+
 ## Rules for working on this project
 
 - Use `uv run` and `uv add`; never `python3` or `pip`. Tests: `uv run pytest`.
@@ -158,10 +178,13 @@ Read from Google's documentation on 2026-12-30. Check again if behavior differs.
 
 ## Other documents
 
-These are history, kept for the reasoning behind the decisions. Where they
+`docs/changes/analytics-dashboard/intent.md` is current: it says what the
+dashboard should do.
+
+The rest are history, kept for the reasoning behind the decisions. Where they
 differ from this document, this one is right.
 
-- `docs/intent.md`: the original request
+- `docs/changes/initial setup/intent.md`: the original request
 - `docs/superpowers/specs/2026-12-30-link-to-shorts-design.md`: approved design
 - `docs/superpowers/plans/2026-12-30-link-to-shorts.md`: build plan. Task 7 is
   the live check listed under "Next steps"
