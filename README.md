@@ -24,11 +24,11 @@ asking. Giving the same link again resumes an unfinished run.
 | Command | Does |
 |---|---|
 | `sign-in [--change-channel]` | Connects a channel and remembers it |
-| `show --source URL` | Lists the clips made from a video |
+| `show --source 'URL'` | Lists the clips made from a video |
 | `add FILE` | Checks a finished clip and records it as ready |
 | `hold FILE` | Records a clip that should not be posted, with the reason |
-| `upload --source URL --clip N [--private]` | Posts one ready clip |
-| `resolve --source URL --clip N (--live URL \| --not-live)` | Settles an upload that may or may not have finished |
+| `upload --source 'URL' --clip N [--private]` | Posts one ready clip |
+| `resolve --source 'URL' --clip N (--live URL \| --not-live)` | Settles an upload that may or may not have finished |
 
 Run each as `uv run yt-shorts ...`. `add` takes a JSON file with `source`,
 `start`, `end` (seconds), `title`, `description` and `clip` (an https link or a
