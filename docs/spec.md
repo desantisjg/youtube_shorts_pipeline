@@ -30,7 +30,7 @@ manual steps after the link.**
 | Private test upload | Uploaded 2026-12-30 and accepted by YouTube as private. Asked to check it before sending a real link, the user sent one. It can be deleted in YouTube Studio |
 | First real public run | Done 2026-12-31: five clips posted, none held. All five are publicly visible on the right channel |
 | Same link given again | Checked 2026-12-31: all five show as posted, also through a `youtu.be` link, so none would be posted again |
-| Analytics dashboard | Designed 2026-12-31, and the user settled its open questions. The user chose the `1-side-by-side-v2` mockup. Not built |
+| Analytics dashboard | Designed 2026-12-31, and the user settled its open questions. The user chose the `1-side-by-side-v2` mockup. Build plan written, waiting for the go-ahead. Not built |
 
 The dashboard is being worked on in the `analytics-dashboard` branch. Everything
 else is on `main`. The remote, `origin`, is
@@ -48,11 +48,11 @@ channel, so commit IDs from before then no longer exist. The old history is kept
 2. **User:** watch the five shorts and say what to change about the clips,
    captions, titles or descriptions.
 3. Run `link-to-shorts` on the next link the user supplies. This posts publicly.
-4. **User:** give the go-ahead to build the dashboard from
-   `docs/mockups/1-side-by-side-v2.html` and "Analytics dashboard: MVP design".
-5. **User:** in Google Cloud, enable the YouTube Analytics API. The build starts
-   with one real read, which needs it.
-6. Build the dashboard.
+4. **User:** read `docs/changes/analytics-dashboard/plan.md` and give the
+   go-ahead to start phase 1.
+5. Build the dashboard, following the plan.
+6. **User:** in Google Cloud, enable the YouTube Analytics API when phase 1 of the
+   build asks for it. The first real read needs it.
 
 ## How it works
 
@@ -134,6 +134,7 @@ settled its open questions the same day. **Not built.**
 
 It is a small web server using only Python's standard library, plus one page of
 plain HTML, CSS and JavaScript. This adds no dependencies and no build step.
+Playwright is installed for tests only.
 
 | Where | What |
 |---|---|
@@ -307,6 +308,7 @@ since posting.
 | Dashboard: show subscribers lost as well as gained | |
 | Dashboard: leave private videos out | |
 | Dashboard: the `1-side-by-side-v2` mockup, with growth and shorts side by side and containers around the totals | `1-side-by-side`, without containers; `2-growth-first`; `3-shorts-first` |
+| Dashboard: test the page in a real browser with Playwright | Checking the page's script only by hand |
 
 ### Proposed by Claude and approved in the design
 
@@ -401,7 +403,8 @@ Read on 2026-12-31, for the dashboard:
 
 `docs/changes/analytics-dashboard/intent.md` is current: it says what the
 dashboard should do. Its design is in this document, which adds the user's later
-answers and wins where the two differ.
+answers and wins where the two differ. `plan.md` beside it gives the order of the
+build, its risks and its tests.
 
 The rest are history, kept for the reasoning behind the decisions. Where they
 differ from this document, this one is right.
