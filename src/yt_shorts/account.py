@@ -24,17 +24,21 @@ CONNECTION_ERRORS = (httplib2.HttpLib2Error, http.client.HTTPException, OSError,
 SIGN_IN = "run `uv run yt-shorts sign-in`"
 
 
+class SignInNeeded(ShortsError):
+    """There is no usable sign-in, so someone has to sign in again."""
+
+
 @dataclass(frozen=True)
 class Channel:
     id: str
     title: str
 
 
-def browser_flow(secrets: Path) -> Credentials:
+def browser_flow(secrets: Path, scopes: list[str] = SCOPES) -> Credentials:
     if not secrets.exists():
         raise ShortsError(f"{secrets} is missing; download the OAuth client file from Google Cloud")
     try:
-        return InstalledAppFlow.from_client_secrets_file(str(secrets), SCOPES).run_local_server(port=0)
+        return InstalledAppFlow.from_client_secrets_file(str(secrets), scopes).run_local_server(port=0)
     except OAuth2Error as e:
         raise ShortsError("the Google sign-in was cancelled or refused; sign in again to retry") from e
     except Warning as e:  # how the library reports that fewer permissions were granted than asked
@@ -49,29 +53,33 @@ def sign_in(secrets: Path, local: Path, *, change_channel: bool = False,
             flow=browser_flow, build=build_service) -> Channel:
     creds = flow(secrets)
     channel = get_channel(build(creds))
-    remembered = None if change_channel else _remembered(local)
+    remembered = None if change_channel else remembered_channel(local)
     if remembered and remembered.id != channel.id:
         raise ShortsError(f"you signed in to {channel.title!r}, but uploads are set to go to {remembered.title!r}. "
                           "Nothing was changed. Sign in again and pick that channel, or add --change-channel to switch")
-    _write_private(local / "token.json", creds.to_json())
-    _write_private(local / "channel.json", json.dumps(asdict(channel)))
+    write_private(local / "token.json", creds.to_json())
+    write_private(local / "channel.json", json.dumps(asdict(channel)))
     return channel
 
 
 def connect(local: Path):
-    token = local / "token.json"
+    return build_service(load_sign_in(local / "token.json"))
+
+
+def load_sign_in(token: Path, scopes: list[str] = SCOPES, how: str = SIGN_IN) -> Credentials:
+    """The saved sign-in, renewed if it is out of date. `how` tells the user how to replace it."""
     if not token.exists():
-        raise ShortsError(f"not signed in to YouTube; {SIGN_IN}")
+        raise SignInNeeded(f"not signed in to YouTube; {how}")
     try:
-        creds = Credentials.from_authorized_user_file(str(token), SCOPES)
+        creds = Credentials.from_authorized_user_file(str(token), scopes)
         if not creds.valid:
             creds.refresh(Request())
-            _write_private(token, creds.to_json())
+            write_private(token, creds.to_json())
     except (RefreshError, ValueError) as e:
-        raise ShortsError(f"the YouTube sign-in has expired or is damaged; {SIGN_IN}") from e
+        raise SignInNeeded(f"the YouTube sign-in has expired or is damaged; {how}") from e
     except GoogleAuthError as e:
         raise ShortsError(f"could not reach Google to check the sign-in: {e}") from e
-    return build_service(creds)
+    return creds
 
 
 def get_channel(service) -> Channel:
@@ -90,7 +98,7 @@ def get_channel(service) -> Channel:
 
 
 def require_channel(service, local: Path) -> Channel:
-    remembered = _remembered(local)
+    remembered = remembered_channel(local)
     if not remembered:
         raise ShortsError(f"no channel has been chosen yet; {SIGN_IN}")
     channel = get_channel(service)
@@ -100,7 +108,7 @@ def require_channel(service, local: Path) -> Channel:
     return channel
 
 
-def _remembered(local: Path) -> Channel | None:
+def remembered_channel(local: Path) -> Channel | None:
     path = local / "channel.json"
     if not path.exists():
         return None
@@ -111,7 +119,7 @@ def _remembered(local: Path) -> Channel | None:
                           "run `uv run yt-shorts sign-in --change-channel` and pick it again") from e
 
 
-def _write_private(path: Path, text: str) -> None:
+def write_private(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     part = path.with_name(path.name + ".part")
     part.unlink(missing_ok=True)

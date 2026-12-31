@@ -1,0 +1,106 @@
+/* The dashboard's look, from docs/mockups/1-side-by-side-v2.html. Brand colors are copied from .claude/skills/brand */
+:root {
+  --jet-black: #2c3639ff; --iron-grey: #3f4e4fff; --bone: #dcd7c9ff; --parchment: #f6f5f1ff;
+  --emerald-depths: #236650ff; --pine-blue: #377d72ff; --blaze-orange: #ff6100ff; --pumpkin-spice: #ff6f17ff;
+  --page: var(--parchment); --panel: var(--bone); --divider: var(--bone);
+  --text: var(--jet-black); --text-muted: var(--iron-grey); --control-border: var(--iron-grey);
+  --link: var(--emerald-depths); --action: var(--emerald-depths); --action-hover: var(--jet-black);
+  --on-action: var(--parchment); --focus: var(--emerald-depths);
+  --chart-main: var(--pine-blue); --chart-highlight: var(--blaze-orange);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--text); font: 400 1rem/1.45 "Figtree", system-ui, sans-serif; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+a { color: var(--link); text-underline-offset: .2em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.muted { color: var(--text-muted); }
+.small { color: var(--text-muted); font-size: .875rem; }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; }
+.top h1 { font-size: 1.125rem; font-weight: 600; margin-right: auto; }
+.refresh { background: var(--action); color: var(--on-action); border: 0; border-radius: 8px; padding: .5rem 1.1rem; min-width: 7.4rem; font-weight: 600; }
+.refresh:hover { background: var(--action-hover); }
+.refresh[aria-disabled="true"] { background: var(--iron-grey); cursor: default; }
+
+/* A problem, or the wait for the first figures: an icon and words, never color alone */
+.message { display: flex; align-items: center; gap: .75rem; background: var(--panel); border-radius: 8px; padding: .65rem .9rem; margin-top: 1rem; }
+.message svg { flex: none; width: 1.5rem; height: 1.5rem; }
+.message code { font: inherit; font-weight: 600; white-space: nowrap; }
+.message .waiting { animation: turn 1.2s linear infinite; }
+@keyframes turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .message .waiting { animation: none; } }
+
+.headline { font-weight: 600; line-height: 1.1; text-wrap: balance; }
+.switch { display: inline-flex; border: 1px solid var(--control-border); border-radius: 8px; }
+.switch button { border: 0; background: none; padding: .35rem 1rem; border-radius: 7px; }
+.switch button[aria-pressed="true"] { background: var(--text); color: var(--page); font-weight: 600; }
+
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { font: 400 13px "Figtree", system-ui, sans-serif; fill: var(--text-muted); }
+.chart text.value { font-weight: 600; font-size: 16px; fill: var(--text); }
+.chart button { position: absolute; border: 0; background: none; padding: 0; cursor: crosshair; }
+.chart button:focus-visible { outline-offset: -2px; }
+.tip { position: absolute; z-index: 2; pointer-events: none; background: var(--page); border: 1px solid var(--control-border); border-radius: 8px; padding: .5rem .75rem; font-size: .9375rem; white-space: nowrap; }
+.tip p { display: flex; align-items: center; gap: .5rem; }
+.tip i { width: 14px; height: 3px; border-radius: 2px; }
+
+table.shorts { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.shorts th, .shorts td { text-align: right; padding: .56rem 0 .56rem 1rem; white-space: nowrap; border-bottom: 1px solid var(--divider); }
+.shorts thead th { font-weight: 400; font-size: .9375rem; color: var(--text-muted); padding-block: .3rem; }
+.shorts .title { text-align: left; padding-left: 0; white-space: normal; overflow-wrap: anywhere; font-weight: 400; text-wrap: pretty; }
+.shorts thead button { border: 0; background: none; padding: .2rem 0; }
+.shorts th[aria-sort] button { color: var(--text); font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .35em; }
+
+dt { color: var(--text-muted); }
+dd { font-weight: 600; }
+details { max-width: 46rem; }
+summary { cursor: pointer; font-weight: 600; width: fit-content; }
+details dl { margin-top: .75rem; display: grid; gap: .7rem; }
+details dt { color: var(--text); font-weight: 600; }
+details dd { font-weight: 400; color: var(--text-muted); }
+
+@media (max-width: 999px) {
+  .top { gap: .5rem 1rem; } .top h1 { font-size: 1rem; } #updated { font-size: .9375rem; } .refresh { min-width: 0; }
+  .shorts .published, .shorts .likes, .shorts .comments { display: none; }
+}
+
+/* Layout */
+main { max-width: 1480px; margin: auto; padding: 1.1rem 2.5rem 3rem; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto auto 1fr; gap: 1.4rem 3.5rem; }
+.head { grid-column: 1 / -1; }
+.growth { grid-area: 2 / 1; }
+.all-time { grid-area: 3 / 1; }
+.list { grid-area: 2 / 2 / span 2; }
+.headline { font-size: clamp(1.75rem, 1.1rem + 1.35vw, 2.35rem); }
+#facts { margin-top: .6rem; color: var(--text-muted); }
+#facts b { color: var(--text); font-weight: 600; }
+#note { margin-top: .35rem; }
+.switch { margin: .9rem 0 .7rem; }
+#chart { --chart-height: 212; }
+#sofar { margin-top: .4rem; }
+.all-time h2, .list h2 { font-size: 1.25rem; font-weight: 600; line-height: 1.3; }
+/* Four current totals, then three wider ones whose labels need two lines */
+#totals { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .6rem; margin-top: .6rem; }
+#totals div { grid-column: span 3; display: flex; flex-direction: column-reverse; justify-content: flex-end; background: var(--panel); border-radius: 8px; padding: .65rem .8rem .7rem; }
+#totals div:nth-child(n + 5) { grid-column: span 4; }
+#totals dt { font-size: .875rem; line-height: 1.35; }
+#totals dt span { display: block; }
+#totals dd { font-size: 1.3rem; line-height: 1.3; }
+.shorts .title { width: 42%; }
+#none { margin: .6rem 0 1rem; }
+#left-out { margin: .75rem 0 1rem; }
+@media (max-width: 999px) { main { display: block; padding-inline: 1rem; } section { margin-top: 1.75rem; } .message code { white-space: normal; } }
+@media (max-width: 519px) { #totals div, #totals div:nth-child(n + 5) { grid-column: span 6; } #totals div:last-child { grid-column: 1 / -1; } }
+
+/* Figtree, SIL Open Font License 1.1: see Figtree-OFL.txt */
+@font-face {
+  font-family: "Figtree";
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+  src: url("figtree.woff2") format("woff2");
+}

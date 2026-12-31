@@ -21,7 +21,7 @@ manual steps after the link.**
 
 | Part | Status |
 |---|---|
-| `yt-shorts` program | Done. 142 tests pass, none of which contact YouTube |
+| `yt-shorts` program | Done. 378 tests pass, none of which contact YouTube: 142 for uploading and 236 for the dashboard |
 | `link-to-shorts` skill | Used for the first real run; one line added from what it showed |
 | Independent code review | Done. All serious findings fixed |
 | Google Cloud: YouTube Data API v3 | Enabled; the sign-in's channel check worked |
@@ -30,7 +30,9 @@ manual steps after the link.**
 | Private test upload | Uploaded 2026-12-30 and accepted by YouTube as private. Asked to check it before sending a real link, the user sent one. It can be deleted in YouTube Studio |
 | First real public run | Done 2026-12-31: five clips posted, none held. All five are publicly visible on the right channel |
 | Same link given again | Checked 2026-12-31: all five show as posted, also through a `youtu.be` link, so none would be posted again |
-| Analytics dashboard | Designed 2026-12-31, and the user settled its open questions. The user chose the `1-side-by-side-v2` mockup. Build plan written, waiting for the go-ahead. Not built |
+| Google Cloud: YouTube Analytics API | Enabled 2026-12-31; the first real read worked |
+| Dashboard sign-in | Done 2026-12-31, on the channel uploads go to |
+| Analytics dashboard | Built 2026-12-31 and opened on the real channel. The page matches the chosen mockup. **Not yet compared with YouTube Studio**, because YouTube has not processed any of the channel's days. Not committed yet; the user does that |
 
 The dashboard is being worked on in the `analytics-dashboard` branch. Everything
 else is on `main`. The remote, `origin`, is
@@ -48,11 +50,11 @@ channel, so commit IDs from before then no longer exist. The old history is kept
 2. **User:** watch the five shorts and say what to change about the clips,
    captions, titles or descriptions.
 3. Run `link-to-shorts` on the next link the user supplies. This posts publicly.
-4. **User:** read `docs/changes/analytics-dashboard/plan.md` and give the
-   go-ahead to start phase 1.
-5. Build the dashboard, following the plan.
-6. **User:** in Google Cloud, enable the YouTube Analytics API when phase 1 of the
-   build asks for it. The first real read needs it.
+4. **User:** review and commit the dashboard on the `analytics-dashboard` branch.
+5. **User:** from about 7 January, compare the dashboard with YouTube Studio, as
+   described under "How it will be checked". By then the week of 28 December to
+   3 January is complete and at least three days old. Check that each short has a
+   watch time: that is the one answer the first real read couldn't give.
 
 ## How it works
 
@@ -73,6 +75,7 @@ channel, so commit IDs from before then no longer exist. The old history is kept
 | `src/yt_shorts/account.py` | Google sign-in and the remembered channel |
 | `src/yt_shorts/upload.py` | Uploading, retrying, asking YouTube what happened |
 | `src/yt_shorts/cli.py` | The commands. `README.md` lists them |
+| `src/yt_shorts/dashboard/` | The analytics dashboard. Its parts are listed under "Running it" |
 
 A clip is always in one of four states:
 
@@ -86,7 +89,7 @@ A clip is always in one of four states:
 ## Analytics dashboard: MVP design
 
 Written 2026-12-31 from `docs/changes/analytics-dashboard/intent.md`. The user
-settled its open questions the same day. **Not built.**
+settled its open questions the same day, and it was built the same day.
 
 ### Concerns
 
@@ -94,10 +97,9 @@ settled its open questions the same day. **Not built.**
 
 | # | Concern | What to do |
 |---|---|---|
-| 1 | Nothing here has been tried against the real channel. The YouTube Analytics API is not enabled yet, and asking for many videos in one request is documented but untested | Enable the API. Make one real read the first step of the build, before any page work |
+| 1 | The first real read, on 2026-12-31, worked, but the channel is too new for YouTube to have processed any of its days. A request naming 200 videos was accepted; that it returns a row for each is documented but not yet seen | Check when the user compares the dashboard with YouTube Studio. If rows are missing, make one request per video |
 | 2 | If the Google app is still in "Testing", the dashboard's sign-in expires every 7 days, like the upload one | Confirm "In production" (next step 1) |
-| 3 | New posts reach the growth figures late. The shorts posted on 2026-12-31 should count in the totals at once, in the weekly figures from about 3 January, and in a weekly comparison from about 6 January | Nothing to fix. The page shows the date its figures run to |
-| 4 | Engaged views were added in April 2025, and the documentation doesn't say whether they cover earlier dates. If they don't, the all-time total is too low for older shorts | Check in the first real read. If earlier dates are missing, say so beside the total |
+| 3 | New posts reach the growth figures late. The shorts posted on 2026-12-31 count in the totals at once, and should reach the period in progress about 3 January and the first complete week about 6 January. The first weekly comparison should come about 13 January, because history starts at the channel's first day | Nothing to fix. The page shows the date its figures run to, and when the first complete week or month ends |
 
 **Settled by the user on 2026-12-31.**
 
@@ -153,7 +155,7 @@ One refresh makes these requests, in this order:
 | 1 | Data API `channels.list` | Channel ID to check, start date, subscribers, uploads playlist |
 | 2 | Data API `playlistItems.list`, 50 at a time | The ID of every upload |
 | 3 | Data API `videos.list`, 50 at a time | Title, published date, privacy, views, likes, comments |
-| 4 | Analytics API by `day`, from the first day of the month 13 months ago | Views, engaged views, subscribers gained and lost. **The last day returned is the date figures run to** |
+| 4 | Analytics API by `day`, from the first day of the month 13 months ago | Views, engaged views, subscribers gained and lost. **The last day returned is the date figures run to.** Also asks for watch time, which isn't used: YouTube stops at the last day for which everything asked for is ready, so this keeps the date true for watch time too |
 | 5 | Analytics API by `video`, 200 at a time, from the channel's start to that date | Engaged views and watch time for each video |
 
 For 100 videos this uses 5 of the Data API's 10,000 daily units, so refreshing
@@ -171,6 +173,8 @@ and new. Figures saved for another channel, or a damaged file, are ignored.
   the table.
 - **Weeks** run Monday to Sunday and **months** are calendar months, both on
   Pacific time. A day missing between two returned days counts as zero.
+- **History starts at the channel's first day.** YouTube returns zeros for the days
+  before it, which would look like real days without views.
 - **A period is complete** when YouTube has returned its last day or a later one.
 - **Comparison:** the latest complete period against the one before it. Both
   numbers are always shown with the percentage. If the earlier number is zero, no
@@ -253,7 +257,8 @@ with an icon and words.
 | Analytics API not enabled | That it must be enabled in Google Cloud |
 | Wrong channel | Nothing from that channel, and how to sign in to the right one |
 | No upload channel chosen yet | In the terminal: run `uv run yt-shorts sign-in` first |
-| No videos, or fewer than two complete periods | That there isn't enough to show or compare yet |
+| No videos, or fewer than two complete periods | That there isn't enough to show or compare yet. With no complete period, also when the first one ends |
+| The dashboard itself has stopped | How to start it again |
 
 ### Signing in and privacy
 
@@ -337,6 +342,9 @@ The user was told about these but was not asked to approve each one.
 | Downloads shorter than expected are refused | A clip cut short could otherwise be posted |
 | A ready clip can be held; one whose file is missing is held automatically | Otherwise it could be neither stopped nor replaced |
 | Asking to check on a run never posts | Someone asking for status doesn't expect a public upload |
+| Dashboard: history starts at the channel's first day | YouTube fills earlier days with zeros, which would look like a fall or a rise that never happened |
+| Dashboard: the daily request also asks for watch time | Otherwise the date shown beside watch time could be later than the watch time itself |
+| Dashboard: Google having a problem is reported as such, not as an expired sign-in | Google reports both the same way, and signing in again wouldn't help |
 | Brand colors: green for actions, orange only for highlights, not used for captions | Small text on orange is hard to read, and captions already have their own style |
 
 ## Not in the MVP
@@ -382,11 +390,27 @@ Read on 2026-12-31, for the dashboard:
 - From 2026-11-16, views and watch time count everyone watching together on a TV.
   Engaged views don't. The documentation doesn't say whether older figures changed.
 - Engaged views were added in April 2025. The documentation doesn't say whether
-  they cover earlier dates.
+  they cover earlier dates. It makes no difference here, because the channel is
+  newer than that.
 - An Analytics request can name up to 500 videos, but a report by video returns at
-  most 200 rows. Days still being processed are left out of the answer.
+  most 200 rows. Days still being processed are left out of the answer, not
+  returned as zeros. Confirmed by the first real read.
 - The Data API allows 10,000 units a day, and each list request costs one. It has
   no field that says whether a video is a Short.
+
+Seen in the first real read on 2026-12-31:
+
+- While the Analytics API is off, YouTube answers 403 with the reason
+  `accessNotConfigured`.
+- Days before the channel existed come back as zeros.
+- A report by video leaves out videos it has nothing for. If the start date is after
+  the end date it is refused with a 412, so that request is skipped when YouTube
+  hasn't processed any of the channel's days yet.
+- Asking for an uploads list that doesn't exist gives a 404, `playlistNotFound`.
+- With many video IDs, Google's client sends the request as a POST. That works.
+- View counts of shorts posted that day go up and down between identical requests
+  made seconds apart, even to 0 and back. The dashboard shows whatever YouTube says
+  at that moment.
 
 ## Rules for working on this project
 

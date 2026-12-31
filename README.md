@@ -14,10 +14,19 @@ and makes sure nothing goes out twice or to the wrong channel.
    channel. Google may warn that the app is unverified; that is expected for a
    personal app.
 
+For the dashboard, also:
+
+4. In the same Google Cloud project, enable the **YouTube Analytics API**.
+5. Run `uv run yt-shorts dashboard --sign-in`, tick both permission boxes, and pick
+   the same channel. This is a separate sign-in that can only read.
+
 ## Use
 
 In Claude Code: `make shorts from <link>`. Clips are posted publicly without
 asking. Giving the same link again resumes an unfinished run.
+
+To see how the channel is doing: `uv run yt-shorts dashboard`. It opens in the
+browser, gets the latest figures from YouTube, and runs until you press Ctrl+C.
 
 ## Commands
 
@@ -30,15 +39,17 @@ asking. Giving the same link again resumes an unfinished run.
 | `hold --source 'URL' --clip N --reason 'why'` | Stops a ready clip from being posted |
 | `upload --source 'URL' --clip N [--private]` | Posts one ready clip |
 | `resolve --source 'URL' --clip N (--live URL \| --not-live)` | Settles an upload that may or may not have finished |
+| `dashboard [--sign-in]` | Shows the channel's growth and best shorts. `--sign-in` connects the channel first |
 
 Run each as `uv run yt-shorts ...`. `add` takes a JSON file with `source`,
 `start`, `end` (seconds), `title`, `description` and `clip` (an https link or a
 file). `hold` takes `source`, `start`, `end`, `title` and `reason`.
 
-Sign-in details are kept in `.local/`, records in `runs/` and videos in
+Sign-in details and the dashboard's last figures are kept in `.local/`, records in `runs/` and videos in
 `clips/`. None of them are committed. Deleting a file in `runs/` makes the
 program forget what it posted from that video.
 
 ## Tests
 
-`uv run pytest`. They never contact YouTube.
+`uv run pytest`. They never contact YouTube. The dashboard's page is tested in a real
+browser, which has to be downloaded once: `uv run playwright install --only-shell chromium`.

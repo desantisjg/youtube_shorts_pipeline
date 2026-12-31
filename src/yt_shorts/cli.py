@@ -8,6 +8,7 @@ from pathlib import Path
 from yt_shorts import ShortsError
 from yt_shorts import account
 from yt_shorts.account import require_channel, sign_in
+from yt_shorts.dashboard import server as dashboard
 from yt_shorts.media import check_text, check_video, fetch_clip
 from yt_shorts.records import Clip, load_run, locked, overlapping, save_run, source_key
 from yt_shorts.upload import UploadRefused, UploadUncertain, check_outcome, upload_video
@@ -35,6 +36,8 @@ def main(argv: list[str] | None = None, *, root: Path = PROJECT_ROOT, connect=ac
                 _upload(root, runs, local, args.source, args.clip, privacy, connect, sleep)
             case "resolve":
                 _resolve(runs, args.source, args.clip, args.live)
+            case "dashboard":
+                dashboard.run(root, sign_in=args.sign_in)
     except ShortsError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
@@ -71,6 +74,9 @@ def _parser() -> argparse.ArgumentParser:
     answer = p.add_mutually_exclusive_group(required=True)
     answer.add_argument("--live", metavar="URL", help="it is on YouTube, at this link")
     answer.add_argument("--not-live", action="store_true", help="it is not on YouTube")
+
+    p = commands.add_parser("dashboard", help="see how the channel is doing (opens the browser)")
+    p.add_argument("--sign-in", action="store_true", help="connect the channel first, for reading only")
     return parser
 
 

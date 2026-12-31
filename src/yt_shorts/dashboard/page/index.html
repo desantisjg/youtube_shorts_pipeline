@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Channel dashboard</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="page.js" defer></script>
+</head>
+<body>
+<main>
+<div class="head">
+  <header class="top"><h1 id="channel">Channel dashboard</h1><p class="muted" id="updated" aria-live="polite"></p><button type="button" class="refresh">Refresh</button></header>
+  <div role="status"><p class="message" id="message" hidden></p></div>
+</div>
+<section class="growth" aria-labelledby="headline" hidden>
+  <h2 class="headline" id="headline"></h2>
+  <div id="facts"></div>
+  <p id="note" class="muted"></p>
+  <div class="switch" role="group" aria-label="Show views by"><button type="button" value="weekly">Weekly</button><button type="button" value="monthly">Monthly</button></div>
+  <div class="chart" id="chart"></div>
+  <p class="small" id="sofar"></p>
+</section>
+<section class="all-time" aria-labelledby="t" hidden><h2 id="t">All time</h2><dl id="totals"></dl></section>
+<section class="list" aria-labelledby="s" hidden>
+  <h2 id="s">Which shorts do best</h2>
+  <p id="none" class="muted" hidden>There are no shorts to show yet.</p>
+  <table class="shorts" id="shorts"></table>
+  <p class="small" id="left-out"></p>
+  <details><summary>About these figures</summary><dl>
+<div><dt>Views</dt><dd>Every time a short starts playing or replays. Since 16 November 2026, YouTube also counts everyone watching together on a TV.</dd></div>
+<div><dt>Engaged views</dt><dd>Only views that continue past the first frame, or that someone clicked or tapped to play. The November change doesn’t affect them.</dd></div>
+<div><dt>How current they are</dt><dd>Views, likes, comments and subscribers are current. Weekly and monthly figures, engaged views and watch time are two to three days behind. YouTube’s days run on Pacific time, and weeks run Monday to Sunday.</dd></div>
+<div><dt>Subscribers</dt><dd>YouTube rounds the total down to three significant figures, so it is only exact below 1,000.</dd></div>
+<div><dt>Why the weeks don’t add up to the total</dt><dd>Weekly figures are a few days behind, and they still include videos that have since been deleted.</dd></div>
+</dl></details>
+</section>
+</main>
+</body>
+</html>
