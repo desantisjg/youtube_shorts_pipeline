@@ -273,7 +273,7 @@ with an icon and words.
 - The page loads nothing from the internet, including fonts and thumbnails. Video
   titles are treated as plain text, never as code.
 - Test data and any screenshots in the repo use made-up channels and videos.
-  `docs/dashboard.png`, shown in `README.md`, is the real page with the tests'
+  `docs/screenshots/dashboard.png`, shown in `README.md`, is the real page with the tests'
   made-up channel. Never replace it with a picture of the real channel.
 
 ### How it will be checked
