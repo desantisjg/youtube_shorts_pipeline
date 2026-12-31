@@ -28,6 +28,10 @@ asking. Giving the same link again resumes an unfinished run.
 To see how the channel is doing: `uv run yt-shorts dashboard`. It opens in the
 browser, gets the latest figures from YouTube, and runs until you press Ctrl+C.
 
+![The dashboard: a headline saying views rose 9% in the week, a chart of views and engaged views, all-time totals, and a table of shorts sorted by views](docs/dashboard.png)
+
+The channel and figures in this picture are made up.
+
 ## Commands
 
 | Command | Does |

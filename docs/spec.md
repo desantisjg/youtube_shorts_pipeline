@@ -32,12 +32,12 @@ manual steps after the link.**
 | Same link given again | Checked 2026-12-31: all five show as posted, also through a `youtu.be` link, so none would be posted again |
 | Google Cloud: YouTube Analytics API | Enabled 2026-12-31; the first real read worked |
 | Dashboard sign-in | Done 2026-12-31, on the channel uploads go to |
-| Analytics dashboard | Built 2026-12-31 and opened on the real channel. The page matches the chosen mockup. **Not yet compared with YouTube Studio**, because YouTube has not processed any of the channel's days. Reviewed 2026-12-31 against `docs/REVIEW.md`, and both Important findings fixed. On the `analytics-dashboard` branch, not yet merged to `main` |
+| Analytics dashboard | Built 2026-12-31 and opened on the real channel. The page matches the chosen mockup. **Not yet compared with YouTube Studio**, because YouTube has not processed any of the channel's days. Reviewed 2026-12-31 against `docs/REVIEW.md`, and both Important findings fixed. Merged to `main` and pushed |
 
-The dashboard is being worked on in the `analytics-dashboard` branch. Everything
-else is on `main`. The remote, `origin`, is
-https://github.com/desantisjg/youtube_shorts_pipeline. The user makes the first
-commit and push to it themselves. Treat everything pushed there as public.
+Everything is on `main`, including the dashboard, which was merged from the
+`analytics-dashboard` branch. `main` is pushed to the remote, `origin`:
+https://github.com/desantisjg/youtube_shorts_pipeline. Treat everything pushed
+there as public.
 
 On 2026-12-31 the git history was rewritten to remove details that identify the
 channel, so commit IDs from before then no longer exist. The old history is kept in
@@ -50,8 +50,7 @@ channel, so commit IDs from before then no longer exist. The old history is kept
 2. **User:** watch the five shorts and say what to change about the clips,
    captions, titles or descriptions.
 3. Run `link-to-shorts` on the next link the user supplies. This posts publicly.
-4. **User:** merge the `analytics-dashboard` branch into `main`.
-5. **User:** from about 7 January, compare the dashboard with YouTube Studio, as
+4. **User:** from about 7 January, compare the dashboard with YouTube Studio, as
    described under "How it will be checked". By then the week of 28 December to
    3 January is complete and at least three days old. Check that each short has a
    watch time: that is the one answer the first real read couldn't give.
@@ -274,6 +273,8 @@ with an icon and words.
 - The page loads nothing from the internet, including fonts and thumbnails. Video
   titles are treated as plain text, never as code.
 - Test data and any screenshots in the repo use made-up channels and videos.
+  `docs/dashboard.png`, shown in `README.md`, is the real page with the tests'
+  made-up channel. Never replace it with a picture of the real channel.
 
 ### How it will be checked
 
