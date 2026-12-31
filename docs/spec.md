@@ -30,7 +30,7 @@ manual steps after the link.**
 | Private test upload | Uploaded 2026-12-30 and accepted by YouTube as private. Asked to check it before sending a real link, the user sent one. It can be deleted in YouTube Studio |
 | First real public run | Done 2026-12-31: five clips posted, none held. All five are publicly visible on the right channel |
 | Same link given again | Checked 2026-12-31: all five show as posted, also through a `youtu.be` link, so none would be posted again |
-| Analytics dashboard | Intent agreed 2026-12-31. Not designed or built yet |
+| Analytics dashboard | Designed 2026-12-31, and the user settled its open questions. Not built |
 
 The dashboard is being worked on in the `analytics-dashboard` branch. Everything
 else is on `main`. The remote, `origin`, is
@@ -48,9 +48,11 @@ channel, so commit IDs from before then no longer exist. The old history is kept
 2. **User:** watch the five shorts and say what to change about the clips,
    captions, titles or descriptions.
 3. Run `link-to-shorts` on the next link the user supplies. This posts publicly.
-4. Design the analytics dashboard from `docs/changes/analytics-dashboard/intent.md`.
-5. **User:** in Google Cloud, enable the YouTube Analytics API. The dashboard
-   needs it before it can show real figures.
+4. **User:** give the go-ahead to build the dashboard from "Analytics dashboard:
+   MVP design".
+5. **User:** in Google Cloud, enable the YouTube Analytics API. The build starts
+   with one real read, which needs it.
+6. Build the dashboard.
 
 ## How it works
 
@@ -65,6 +67,7 @@ channel, so commit IDs from before then no longer exist. The old history is kept
 |---|---|
 | `.claude/skills/link-to-shorts/` | What Claude does with a link |
 | `.claude/skills/clipping-youtube-shorts/` | Cutting and captioning. Existed first; not modified |
+| `.claude/skills/brand/` | Brand colors and how to use them, for the dashboard and other visuals |
 | `src/yt_shorts/records.py` | Run records, link matching, overlap rule, locking |
 | `src/yt_shorts/media.py` | Fetching clips; video, title and description checks |
 | `src/yt_shorts/account.py` | Google sign-in and the remembered channel |
@@ -80,6 +83,196 @@ A clip is always in one of four states:
 | `posted` | On YouTube |
 | `held` | Not to be posted, with the reason |
 
+## Analytics dashboard: MVP design
+
+Written 2026-12-31 from `docs/changes/analytics-dashboard/intent.md`. The user
+settled its open questions the same day. **Not built.**
+
+### Concerns
+
+**Still open.**
+
+| # | Concern | What to do |
+|---|---|---|
+| 1 | Nothing here has been tried against the real channel. The YouTube Analytics API is not enabled yet, and asking for many videos in one request is documented but untested | Enable the API. Make one real read the first step of the build, before any page work |
+| 2 | If the Google app is still in "Testing", the dashboard's sign-in expires every 7 days, like the upload one | Confirm "In production" (next step 1) |
+| 3 | New posts reach the growth figures late. The shorts posted on 2026-12-31 should count in the totals at once, in the weekly figures from about 3 January, and in a weekly comparison from about 6 January | Nothing to fix. The page shows the date its figures run to |
+| 4 | Engaged views were added in April 2025, and the documentation doesn't say whether they cover earlier dates. If they don't, the all-time total is too low for older shorts | Check in the first real read. If earlier dates are missing, say so beside the total |
+
+**Settled by the user on 2026-12-31.**
+
+| Concern | Decision |
+|---|---|
+| Views may make growth look better than it is. On 2026-11-16 YouTube began counting everyone watching together on a TV, which adds to views and watch time but not to engaged views. Monthly comparisons are affected until early February, and the weekly chart includes the change until about 10 February | Show views and engaged views on the same chart, with the change marked |
+| "Which shorts do best" depends on what "best" means | Most views of all time. A Published column shows which shorts are older |
+| The Data API doesn't say which videos are shorts | The channel only has shorts, so no label is needed. A longer video posted later would be listed like the rest |
+| Subscribers gained can hide a loss | Show subscribers lost beside subscribers gained |
+| Private videos, including the test upload, would lower the average | Leave them out of the table and totals, and say how many |
+
+### Requirements
+
+| # | The dashboard must |
+|---|---|
+| R1 | Open in a browser with one documented command, on this computer |
+| R2 | Answer "Is the channel growing?" and "Which shorts do best?" on the first screen, with no settings changed, in a 1280 by 680 window or larger |
+| R3 | Show all-time views, engaged views, likes, comments, watch time in hours, subscribers, and average views per video |
+| R4 | Show views and engaged views on one chart that switches between weekly and monthly |
+| R5 | Compare views, engaged views, and subscribers gained and lost with the previous week or month, using complete periods only |
+| R6 | List every video that isn't private, however it was uploaded, with views, likes, comments and watch time, sortable by each |
+| R7 | Show the date that delayed figures run to, and explain views, engaged views, and why the weekly figures don't add up to the total |
+| R8 | Refresh on opening and by button. If that fails, keep the last saved figures, with their date and the reason |
+| R9 | Use its own read-only sign-in, and refuse any channel other than the one uploads go to |
+| R10 | Never commit saved figures, sign-in details or anything that identifies the channel |
+| R11 | Leave uploading unchanged, with its existing tests passing as they are |
+
+### Running it
+
+| Command | Does |
+|---|---|
+| `uv run yt-shorts dashboard` | Opens the dashboard. Ctrl+C stops it. If sign-in is needed, says so and gives the next command |
+| `uv run yt-shorts dashboard --sign-in` | Signs in through the browser, then opens the dashboard |
+
+It is a small web server using only Python's standard library, plus one page of
+plain HTML, CSS and JavaScript. This adds no dependencies and no build step.
+
+| Where | What |
+|---|---|
+| `src/yt_shorts/dashboard/youtube.py` | Asks YouTube for the figures |
+| `src/yt_shorts/dashboard/figures.py` | Every calculation, including percentages and the growth headline. Contacts nothing, so it is easy to test |
+| `src/yt_shorts/dashboard/server.py` | Serves the page, refreshes, and saves the last figures |
+| `src/yt_shorts/dashboard/page/` | The page, its styles, the script that draws and sorts, and the font with its license |
+| `src/yt_shorts/account.py` | The permissions and token file become options. Their defaults stay as they are now, so uploading is unaffected |
+
+### Getting the figures
+
+One refresh makes these requests, in this order:
+
+| # | Request | Gives |
+|---|---|---|
+| 1 | Data API `channels.list` | Channel ID to check, start date, subscribers, uploads playlist |
+| 2 | Data API `playlistItems.list`, 50 at a time | The ID of every upload |
+| 3 | Data API `videos.list`, 50 at a time | Title, published date, privacy, views, likes, comments |
+| 4 | Analytics API by `day`, from the first day of the month 13 months ago | Views, engaged views, subscribers gained and lost. **The last day returned is the date figures run to** |
+| 5 | Analytics API by `video`, 200 at a time, from the channel's start to that date | Engaged views and watch time for each video |
+
+For 100 videos this uses 5 of the Data API's 10,000 daily units, so refreshing
+often is fine.
+
+**Saving.** Figures go in `.local/dashboard.json`, readable only by the user. A
+refresh replaces them only if every request succeeds, so the page never mixes old
+and new. Figures saved for another channel, or a damaged file, are ignored.
+
+### Calculations
+
+- **Totals** add up the videos in the table, so the page agrees with itself. The
+  exception is subscribers, which comes from the channel.
+- **Average views per video** is total views divided by the number of videos in
+  the table.
+- **Weeks** run Monday to Sunday and **months** are calendar months, both on
+  Pacific time. A day missing between two returned days counts as zero.
+- **A period is complete** when YouTube has returned its last day or a later one.
+- **Comparison:** the latest complete period against the one before it. Both
+  numbers are always shown with the percentage. If the earlier number is zero, no
+  percentage is shown. If there is no earlier period, the page says so.
+- **Watch time** arrives in minutes and is shown in hours.
+- **Missing numbers:** a video published after the "runs to" date shows "Not yet"
+  for watch time. An older video YouTube returns no row for shows 0. A count
+  YouTube leaves out, such as when comments are off, shows a dash and adds
+  nothing to the total.
+
+The totals won't exactly match the weekly figures or YouTube Studio's channel
+total: weekly figures are two to three days behind and include deleted videos.
+
+### The page
+
+Colors come from the `brand` skill, and layout, type and wording from
+`taste-skill`. Where they disagree on color, `brand` wins. Light theme only. The
+layout was tried on a throwaway page with made-up figures: both answers were
+visible without scrolling at 1280 by 680 and 1440 by 790.
+
+```
+Channel name                                     Updated today at 11:52  [Refresh]
+
+Views rose 18% in                  Which shorts do best
+the week to 27 Dec                 Short      Published  Views  Likes  Comments  Watch time
+4,310 views, compared with 3,650   ...
+Engaged views rose 14%             ...
+23 subscribers gained, 3 lost      ...
+[Weekly | Monthly]                 ...
+Chart: views and engaged views     ...
+All time: seven totals             ...
+```
+
+| Part | Design |
+|---|---|
+| Growth headline | A sentence stating the answer and naming the period: rose, fell or held steady. The largest text on the page. If the two periods fall on different sides of the 16 November change, the text below says engaged views are the fairer guide |
+| Chart | Two lines on one scale over the last 12 complete weeks or months. Each ends in a dot with its name and latest number beside it, so no legend is needed. If the ends are too close, the labels move apart and thin lines connect them |
+| Counting change | A dashed upright line before the first period the 16 November change affects, labelled "Views counted differently from 16 Nov" |
+| Period in progress | A sentence under the chart, such as "December so far", with both numbers. It isn't drawn, because an unfinished week would look like a sudden fall |
+| Chart details | Pointing at a period, or reaching it with the keyboard, shows its dates and both numbers. The same figures are in a table for screen readers |
+| Totals | Plain numbers with labels, not cards. The average is labelled "Average views per short". Engaged views and watch time carry their date in the label |
+| Table | Opens sorted by views, highest first. Headers are buttons, and the sorted one is underlined. Titles link to the video on YouTube. Missing values sort last |
+| Explanations | A closed "About these figures" section below the table: views, engaged views, delays, subscriber rounding, and why totals differ |
+| Narrow window | One column: growth, totals, then shorts. Below 1,000 pixels the table drops Published, Likes and Comments |
+
+| Use | Color role | Color |
+|---|---|---|
+| Background | `--page` | Parchment |
+| Text, and notes and labels | `--text`, `--text-muted` | Jet black, iron grey |
+| Refresh button and links | `--action`, `--link` | Emerald depths |
+| Selected chart period | `--text` | Jet black with parchment text |
+| Views line | `--chart-main` | Pine blue |
+| Engaged views line | `--chart-highlight` | Blaze orange. **The only orange on the page** |
+| Table and chart lines | `--divider` | Bone |
+
+Rises and falls are given in words and numbers, never by color. The font is
+Figtree, which has an open license and is stored in the repo.
+
+**What the page says when something is wrong.** Messages sit under the top row,
+with an icon and words.
+
+| Situation | What the user sees |
+|---|---|
+| First opening | "Getting your figures from YouTube" until they arrive |
+| Refreshing | Saved figures stay on screen. The button reads "Refreshing" and can't be pressed twice |
+| YouTube can't be reached | Saved figures, their date, and that YouTube couldn't be reached |
+| Sign-in expired | Saved figures, and the command to sign in again |
+| Analytics API not enabled | That it must be enabled in Google Cloud |
+| Wrong channel | Nothing from that channel, and how to sign in to the right one |
+| No upload channel chosen yet | In the terminal: run `uv run yt-shorts sign-in` first |
+| No videos, or fewer than two complete periods | That there isn't enough to show or compare yet |
+
+### Signing in and privacy
+
+- It uses the existing `client_secrets.json` but keeps its own token in
+  `.local/dashboard-token.json`. It asks for `youtube.readonly` and
+  `yt-analytics.readonly`, so it can't upload, edit or delete.
+- The channel is checked against `.local/channel.json` at sign-in and on every
+  refresh. The dashboard never writes to that file.
+- The server only accepts connections from this computer. It rejects requests
+  made by other websites open in the browser.
+- The page loads nothing from the internet, including fonts and thumbnails. Video
+  titles are treated as plain text, never as code.
+- Test data and any screenshots in the repo use made-up channels and videos.
+
+### How it will be checked
+
+1. **Tests, without contacting YouTube:** every calculation above, including week
+   and month edges, daylight saving, missing days, zero and missing numbers; more
+   than 50 and more than 200 videos; each problem in the table above; that a
+   failed refresh keeps the saved figures; and that a wrong channel is refused.
+2. **The existing tests** pass unedited.
+3. **The page** is viewed at 1280 by 680, 1440 by 790 and 600 wide, with a long
+   title, no videos and a failed refresh, and used with only the keyboard.
+4. **The user compares it with YouTube Studio once:** one complete week's views,
+   engaged views and subscribers gained, and three shorts' views and watch time. All dates are
+   at least three days old and the same in both.
+
+### Not in the dashboard MVP
+
+Everything the intent leaves out, plus a dark theme, thumbnails, and views per day
+since posting.
+
 ## Decisions
 
 ### Made by the user
@@ -91,11 +284,16 @@ A clip is always in one of four states:
 | MVP first | |
 | Use the YouTube Data API v3 | |
 | Make this repo public, without revealing which channel it posts to | |
+| Brand palette: the eight colors in the `brand` skill | |
 | Dashboard: use the YouTube Analytics API with the Data API | The YouTube Reporting API, named in the first draft |
 | Dashboard: cover the whole channel, with real data only | Only shorts posted by this tool; sample data |
 | Dashboard: its own read-only sign-in | Sharing the sign-in used for uploads |
 | Dashboard: only has to run on this computer | A setup that works for non-technical people on a fresh copy |
 | Dashboard: refresh on opening and by button, keeping the last figures | Daily background collection; saving nothing |
+| Dashboard: views and engaged views on the same chart | Views alone; engaged views alone |
+| Dashboard: "best" means most views of all time | |
+| Dashboard: show subscribers lost as well as gained | |
+| Dashboard: leave private videos out | |
 
 ### Proposed by Claude and approved in the design
 
@@ -124,6 +322,7 @@ The user was told about these but was not asked to approve each one.
 | Downloads shorter than expected are refused | A clip cut short could otherwise be posted |
 | A ready clip can be held; one whose file is missing is held automatically | Otherwise it could be neither stopped nor replaced |
 | Asking to check on a run never posts | Someone asking for status doesn't expect a public upload |
+| Brand colors: green for actions, orange only for highlights, not used for captions | Small text on orange is hard to read, and captions already have their own style |
 
 ## Not in the MVP
 
@@ -162,8 +361,17 @@ Read on 2026-12-31, for the dashboard:
   month; the pages read list no weekly option.
 - It gives subscribers gained and lost, but not the total. The Data API gives the
   total, rounded down to three significant figures.
-- The documentation is unclear on whether the current read-only permission covers
-  analytics. Plan to ask for `yt-analytics.readonly` as well.
+- Reading analytics now requires `youtube.readonly`, according to a note in the
+  documentation. Its list of permissions names `yt-analytics.readonly` instead, so
+  the dashboard asks for both.
+- From 2026-11-16, views and watch time count everyone watching together on a TV.
+  Engaged views don't. The documentation doesn't say whether older figures changed.
+- Engaged views were added in April 2025. The documentation doesn't say whether
+  they cover earlier dates.
+- An Analytics request can name up to 500 videos, but a report by video returns at
+  most 200 rows. Days still being processed are left out of the answer.
+- The Data API allows 10,000 units a day, and each list request costs one. It has
+  no field that says whether a video is a Short.
 
 ## Rules for working on this project
 
@@ -179,7 +387,8 @@ Read on 2026-12-31, for the dashboard:
 ## Other documents
 
 `docs/changes/analytics-dashboard/intent.md` is current: it says what the
-dashboard should do.
+dashboard should do. Its design is in this document, which adds the user's later
+answers and wins where the two differ.
 
 The rest are history, kept for the reasoning behind the decisions. Where they
 differ from this document, this one is right.
