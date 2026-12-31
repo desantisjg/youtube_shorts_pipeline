@@ -460,4 +460,6 @@ def test_a_narrow_window_has_one_column(visit, width):
     assert len({box["x"] for box in tops}) == 1
     assert all(a["y"] + a["height"] <= b["y"] for a, b in zip(tops, tops[1:]))
     expect(page.locator("#shorts thead th:visible")).to_have_text(["Short", "Views", "Watch time"])
+    # The page redraws the chart to fit in the frame after the window changes size, so let that frame finish
+    page.evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")

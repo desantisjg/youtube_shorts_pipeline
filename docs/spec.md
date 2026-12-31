@@ -314,6 +314,7 @@ since posting.
 | Dashboard: leave private videos out | |
 | Dashboard: the `1-side-by-side-v2` mockup, with growth and shorts side by side and containers around the totals | `1-side-by-side`, without containers; `2-growth-first`; `3-shorts-first` |
 | Dashboard: test the page in a real browser with Playwright | Checking the page's script only by hand |
+| Run every test, unit and end-to-end, with `uv run pytest` | An `npm test` shortcut |
 
 ### Proposed by Claude and approved in the design
 
@@ -414,7 +415,8 @@ Seen in the first real read on 2026-12-31:
 
 ## Rules for working on this project
 
-- Use `uv run` and `uv add`; never `python3` or `pip`. Tests: `uv run pytest`.
+- Use `uv run` and `uv add`; never `python3` or `pip`. Tests: `uv run pytest`,
+  which runs every unit and end-to-end test. Run it before calling any change finished.
 - Never commit or print `client_secrets.json`, `.local/`, `runs/` or `clips/`.
 - Never put anything that identifies the channel in a committed file or commit
   message: its name or ID, links to its videos, source video links, or clip

@@ -10,4 +10,8 @@ the working rules.
   same change, including its "Last updated" date.
 - This project posts publicly to a real YouTube channel. Check "Current status"
   in `docs/spec.md` before running any upload.
-- After completing work, ensure you are updating spec.md 
+- After completing work, ensure you are updating spec.md
+- Run `uv run pytest` before calling any change finished. It runs every unit and
+  end-to-end test, and fails if any of them fail. The tests never contact
+  YouTube. The end-to-end ones need a browser, downloaded once with
+  `uv run playwright install --only-shell chromium`.
