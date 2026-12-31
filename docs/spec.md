@@ -16,16 +16,16 @@ uploading each short to YouTube by hand took too much effort.
 
 ## Current status
 
-**Built and reviewed. Never used against the real YouTube.** No one has signed
-in and nothing has been uploaded.
+**Built, reviewed and signed in to YouTube. Nothing has been uploaded yet.**
 
 | Part | Status |
 |---|---|
 | `yt-shorts` program | Done. 142 tests pass, none of which contact YouTube |
 | `link-to-shorts` skill | Written, not yet tried on a real link |
 | Independent code review | Done. All serious findings fixed |
-| Google Cloud setup | Not confirmed |
-| Sign-in to YouTube | Not done |
+| Google Cloud: YouTube Data API v3 | Enabled; the sign-in's channel check worked |
+| Google Cloud: publishing status "In production" | Not confirmed |
+| Sign-in to YouTube | Done 2026-12-30. User has not yet confirmed it is the right one |
 | Private test upload | Not done |
 | First real public run | Not done |
 
@@ -34,10 +34,9 @@ and there is no remote repository.
 
 ### Next steps, in order
 
-1. **User:** in Google Cloud, confirm that YouTube Data API v3 is enabled and
-   the app's publishing status is "In production".
-2. **User:** run `uv run yt-shorts sign-in`, tick both permission boxes, and
-   confirm the channel it prints is the right one.
+1. **User:** in Google Cloud, confirm that the app's publishing status is "In
+   production". Otherwise the sign-in expires after 7 days.
+2. **User:** confirm that the signed-in channel is the right one.
 3. Upload an existing short with `--private`, using
    `https://example.com/private-test` as its source. The user confirms that it
    is on the right channel, plays, and shows as a Short.
