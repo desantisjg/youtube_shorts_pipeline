@@ -1,0 +1,161 @@
+# Project status and decisions
+
+**This document is the authority on what this project is, where it stands and
+what has been decided.** If another document disagrees with it, this one wins.
+Update it in the same change whenever the status or a decision changes.
+
+Last updated: 2026-12-30
+
+## What this is
+
+Give Claude Code a video link and get finished shorts posted publicly to
+YouTube, with no manual steps in between. This is an MVP.
+
+It exists because clipping was already automated, but writing titles and
+uploading each short to YouTube by hand took too much effort.
+
+## Current status
+
+**Built and reviewed. Never used against the real YouTube.** No one has signed
+in and nothing has been uploaded.
+
+| Part | Status |
+|---|---|
+| `yt-shorts` program | Done. 142 tests pass, none of which contact YouTube |
+| `link-to-shorts` skill | Written, not yet tried on a real link |
+| Independent code review | Done. All serious findings fixed |
+| Google Cloud setup | Not confirmed |
+| Sign-in to YouTube | Not done |
+| Private test upload | Not done |
+| First real public run | Not done |
+
+All work is on the branch `link-to-shorts`. It has not been merged to `main`,
+and there is no remote repository.
+
+### Next steps, in order
+
+1. **User:** in Google Cloud, confirm that YouTube Data API v3 is enabled and
+   the app's publishing status is "In production".
+2. **User:** run `uv run yt-shorts sign-in`, tick both permission boxes, and
+   confirm the channel it prints is the right one.
+3. Upload an existing short with `--private`, using
+   `https://example.com/private-test` as its source. The user confirms that it
+   is on the right channel, plays, and shows as a Short.
+4. Run `link-to-shorts` on a link the user supplies. This posts publicly.
+5. Give the same link again and confirm nothing is posted twice.
+6. Fix what that exposes, then decide with the user how to merge.
+
+**Do not post anything publicly before step 3 is confirmed.**
+
+## How it works
+
+1. The user gives Claude Code a link.
+2. The `link-to-shorts` skill runs the existing `clipping-youtube-shorts` skill,
+   which cuts and captions clips with Everygen.
+3. Claude checks each clip and writes its title and description.
+4. `yt-shorts` records each clip, re-checks it, and uploads it.
+5. Claude reports the links, and the reason for anything not posted.
+
+| Where | What |
+|---|---|
+| `.claude/skills/link-to-shorts/` | What Claude does with a link |
+| `.claude/skills/clipping-youtube-shorts/` | Cutting and captioning. Existed first; not modified |
+| `src/yt_shorts/records.py` | Run records, link matching, overlap rule, locking |
+| `src/yt_shorts/media.py` | Fetching clips; video, title and description checks |
+| `src/yt_shorts/account.py` | Google sign-in and the remembered channel |
+| `src/yt_shorts/upload.py` | Uploading, retrying, asking YouTube what happened |
+| `src/yt_shorts/cli.py` | The commands. `README.md` lists them |
+
+A clip is always in one of four states:
+
+| State | Meaning |
+|---|---|
+| `ready` | Checked and waiting to be posted |
+| `uploading` | Sending, or cut off partway. **May already be live**, so never re-sent automatically |
+| `posted` | On YouTube |
+| `held` | Not to be posted, with the reason |
+
+## Decisions
+
+### Made by the user
+
+| Decision | Alternatives turned down |
+|---|---|
+| Post publicly with no approval step | One approval in chat; upload as private and publish by hand |
+| Claude Code runs the pipeline | One background terminal command (can be added later); a standalone program |
+| MVP first | |
+| Use the YouTube Data API v3 | |
+
+### Proposed by Claude and approved in the design
+
+| Decision | Why |
+|---|---|
+| The user starts each run by giving a link | Simplest version that removes the manual work |
+| Claude writes titles and descriptions | Typing them would bring the manual work back |
+| Up to five clips per video unless told otherwise | Matches the user's last batch |
+| A clip that fails a check is held, not posted | Nobody else looks before it goes public |
+| Clips must be vertical and under 60 seconds | YouTube blocks Shorts over a minute that have a copyright claim |
+| One channel, remembered at sign-in; any other is refused | Prevents posting to the wrong channel |
+| Descriptions link to the source video | Credits the source |
+| Google access is upload plus read-only | Confirms the channel and sees rejections; cannot edit or delete |
+| Marked not made for kids, and no synthetic media | Clips are cropped, captioned real footage |
+
+### Made by Claude while building
+
+The user was told about these but was not asked to approve each one.
+
+| Decision | Why |
+|---|---|
+| Six commands, not the two in the design | Claude would otherwise edit records by hand and risk a double post |
+| One command at a time per source video | The review showed two at once could post a clip twice |
+| An upload that fails after sending starts counts as possibly live | A lost reply looks like a failure. Costs an occasional check in YouTube Studio |
+| A damaged record stops the run | Reading it as empty would allow reposting |
+| Downloads shorter than expected are refused | A clip cut short could otherwise be posted |
+| A ready clip can be held; one whose file is missing is held automatically | Otherwise it could be neither stopped nor replaced |
+| Asking to check on a run never posts | Someone asking for status doesn't expect a public upload |
+
+## Not in the MVP
+
+Scheduling, watching channels for new videos, custom thumbnails, analytics,
+other platforms, more than one YouTube channel.
+
+## Known limits and open issues
+
+- Shorts can't have their video replaced after posting. Fixing a mistake means
+  deleting the short in YouTube Studio.
+- The program can't tell whether the user has the rights to a source video.
+  Three copyright strikes can cost the channel.
+- Finding clips takes about 15 to 35 minutes for a one-hour video, before
+  editing.
+- If the daily quota runs out at the channel check, the error also suggests the
+  wrong causes. Minor; not fixed.
+- Git has no name or email configured, so commits use the Mac's default
+  identity and won't link to a GitHub account.
+
+## Facts this relies on
+
+Read from Google's documentation on 2026-12-30. Check again if behavior differs.
+
+- Uploads from unverified API projects are no longer forced to private (changed
+  2026-11-02). Uploads default to public, so visibility is always set explicitly.
+- The default limit is 100 uploads a day.
+- While a Google app is in "Testing", sign-ins expire after 7 days.
+- Vertical or square videos up to three minutes count as Shorts.
+
+## Rules for working on this project
+
+- Use `uv run` and `uv add`; never `python3` or `pip`. Tests: `uv run pytest`.
+- Never commit or print `client_secrets.json`, `.local/`, `runs/` or `clips/`.
+- Never edit or delete files in `runs/` by hand. They prevent double posting.
+- Work in the main checkout, not a worktree: `client_secrets.json` is untracked
+  and would be missing there.
+
+## Other documents
+
+These are history, kept for the reasoning behind the decisions. Where they
+differ from this document, this one is right.
+
+- `docs/intent.md`: the original request
+- `docs/superpowers/specs/2026-12-30-link-to-shorts-design.md`: approved design
+- `docs/superpowers/plans/2026-12-30-link-to-shorts.md`: build plan. Task 7 is
+  the live check listed under "Next steps"
