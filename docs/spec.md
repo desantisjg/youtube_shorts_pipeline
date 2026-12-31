@@ -31,8 +31,13 @@ manual steps after the link.**
 | First real public run | Done 2026-12-31: five clips posted, none held. All five are publicly visible on the right channel |
 | Same link given again | Checked 2026-12-31: all five show as posted, also through a `youtu.be` link, so none would be posted again |
 
-All work is on `main`. There is no remote repository, so it exists only on the
-user's Mac.
+All work is on `main`. The remote, `origin`, is
+https://github.com/desantisjg/youtube_shorts_pipeline. The user makes the first
+commit and push to it themselves. Treat everything pushed there as public.
+
+On 2026-12-31 the git history was rewritten to remove details that identify the
+channel, so commit IDs from before then no longer exist. The old history is kept in
+`.local/history-before-cleanup.bundle`. Never push it.
 
 ### Next steps, in order
 
@@ -80,6 +85,7 @@ A clip is always in one of four states:
 | Claude Code runs the pipeline | One background terminal command (can be added later); a standalone program |
 | MVP first | |
 | Use the YouTube Data API v3 | |
+| Make this repo public, without revealing which channel it posts to | |
 
 ### Proposed by Claude and approved in the design
 
@@ -126,8 +132,8 @@ other platforms, more than one YouTube channel.
   guess, usually a swear word. The skill now says to hide it.
 - If the daily quota runs out at the channel check, the error also suggests the
   wrong causes. Minor; not fixed.
-- Git has no name or email configured, so commits use the Mac's default
-  identity and won't link to a GitHub account.
+- Commits use the user's GitHub no-reply address, set for this checkout only. A
+  fresh clone needs it set again, or commits will show the Mac's name.
 
 ## Facts this relies on
 
@@ -143,6 +149,9 @@ Read from Google's documentation on 2026-12-30. Check again if behavior differs.
 
 - Use `uv run` and `uv add`; never `python3` or `pip`. Tests: `uv run pytest`.
 - Never commit or print `client_secrets.json`, `.local/`, `runs/` or `clips/`.
+- Never put anything that identifies the channel in a committed file or commit
+  message: its name or ID, links to its videos, source video links, or clip
+  titles. Record those in `.local/notes.md` and keep the status here general.
 - Never edit or delete files in `runs/` by hand. They prevent double posting.
 - Work in the main checkout, not a worktree: `client_secrets.json` is untracked
   and would be missing there.
