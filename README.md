@@ -1,0 +1,43 @@
+# yt-shorts
+
+Give Claude Code a video link and get finished shorts posted to YouTube.
+The `link-to-shorts` skill runs the whole thing; this program does the posting
+and makes sure nothing goes out twice or to the wrong channel.
+
+## Set up once
+
+1. In Google Cloud, enable the **YouTube Data API v3** for the project that
+   `client_secrets.json` came from.
+2. Set the Google app's publishing status to **In production**. In "Testing",
+   the sign-in expires every 7 days.
+3. Run `uv run yt-shorts sign-in`, tick both permission boxes, and pick the
+   channel. Google may warn that the app is unverified; that is expected for a
+   personal app.
+
+## Use
+
+In Claude Code: `make shorts from <link>`. Clips are posted publicly without
+asking. Giving the same link again resumes an unfinished run.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `sign-in [--change-channel]` | Connects a channel and remembers it |
+| `show --source URL` | Lists the clips made from a video |
+| `add FILE` | Checks a finished clip and records it as ready |
+| `hold FILE` | Records a clip that should not be posted, with the reason |
+| `upload --source URL --clip N [--private]` | Posts one ready clip |
+| `resolve --source URL --clip N (--live URL \| --not-live)` | Settles an upload that may or may not have finished |
+
+Run each as `uv run yt-shorts ...`. `add` takes a JSON file with `source`,
+`start`, `end` (seconds), `title`, `description` and `clip` (an https link or a
+file). `hold` takes `source`, `start`, `end`, `title` and `reason`.
+
+Sign-in details are kept in `.local/`, records in `runs/` and videos in
+`clips/`. None of them are committed. Deleting a file in `runs/` makes the
+program forget what it posted from that video.
+
+## Tests
+
+`uv run pytest`. They never contact YouTube.
